@@ -1,0 +1,9 @@
+{
+  "name": "legion-galaxy",
+  "version": "1.0.0",
+  "description": "Legion Galaxy - a single-page browser MMORTS game",
+  "private": true,
+  "scripts": {
+    "start": "npx --yes serve -l 8080 ."
+  }
+}
