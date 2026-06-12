@@ -1,0 +1,2156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LEGION GALAXY</title>
+<style>
+:root{
+  --void:#04070d;
+  --glass:rgba(9,15,23,.84); --glass2:rgba(14,22,33,.92); --inset:#070b12;
+  --line:rgba(125,195,225,.16); --line2:rgba(125,195,225,.34);
+  --ink:#c9d8e4; --dim:#647b8f; --dim2:#42566a;
+  --good:#52d077; --bad:#e0463c; --warn:#d9a83a; --gold:#d9a83a;
+  --hud:#49cfe4; --hud-dim:#14424d; --hud-glow:rgba(73,207,228,.30); --hud-soft:rgba(73,207,228,.10);
+  --mono:'Consolas','SF Mono','Menlo','DejaVu Sans Mono',ui-monospace,monospace;
+  --sans:'Segoe UI','Helvetica Neue',system-ui,sans-serif;
+}
+body.fac-legion{--hud:#e2493f; --hud-dim:#54201c; --hud-glow:rgba(226,73,63,.30); --hud-soft:rgba(226,73,63,.10)}
+body.fac-consortium{--hud:#e0ad3f; --hud-dim:#574214; --hud-glow:rgba(224,173,63,.30); --hud-soft:rgba(224,173,63,.10)}
+body.fac-synthesis{--hud:#41dbef; --hud-dim:#144852; --hud-glow:rgba(65,219,239,.30); --hud-soft:rgba(65,219,239,.10)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  background:var(--void); color:var(--ink); font-family:var(--sans);
+  font-size:13px; line-height:1.5; overflow:hidden;
+}
+/* ---------- starfield ---------- */
+#stars{position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(1px 1px at 18% 22%, rgba(255,255,255,.55), transparent 60%),
+    radial-gradient(1px 1px at 64% 8%,  rgba(255,255,255,.40), transparent 60%),
+    radial-gradient(1.5px 1.5px at 82% 64%, rgba(190,225,255,.50), transparent 60%),
+    radial-gradient(1px 1px at 36% 78%, rgba(255,255,255,.35), transparent 60%),
+    radial-gradient(1px 1px at 92% 30%, rgba(255,255,255,.45), transparent 60%),
+    radial-gradient(1.5px 1.5px at 8% 56%,  rgba(190,225,255,.40), transparent 60%),
+    radial-gradient(1px 1px at 50% 44%, rgba(255,255,255,.28), transparent 60%),
+    radial-gradient(1px 1px at 72% 88%, rgba(255,255,255,.32), transparent 60%);
+  background-size:520px 420px, 460px 380px, 640px 540px, 580px 460px, 700px 560px, 620px 500px, 540px 430px, 660px 520px;
+}
+#stars::before{content:''; position:absolute; inset:0;
+  background:
+    radial-gradient(ellipse 55% 42% at 78% 16%, rgba(38,92,142,.16), transparent 70%),
+    radial-gradient(ellipse 48% 40% at 14% 86%, rgba(28,72,110,.13), transparent 70%),
+    radial-gradient(ellipse 36% 30% at 46% 52%, rgba(120,70,40,.05), transparent 70%);
+}
+#stars::after{content:''; position:absolute; inset:0;
+  background:radial-gradient(ellipse 90% 80% at 50% 50%, transparent 55%, rgba(0,0,0,.55));
+}
+/* ---------- app frame ---------- */
+#app{position:relative; z-index:1; height:100%;
+  display:grid; gap:0 12px; padding:0 14px 8px;
+  grid-template-columns:170px minmax(0,1fr) 170px;
+  grid-template-rows:96px minmax(0,1fr) 54px;
+  grid-template-areas:"top top top" "navl stage navr" "bot bot bot";
+}
+body:not(.ingame) #app{grid-template-columns:0 1fr 0; grid-template-rows:0 1fr 0; gap:0; padding:0}
+body:not(.ingame) .chrome{display:none!important}
+#stage{grid-area:stage; position:relative; min-height:0;}
+body.ingame #stage{
+  background:var(--glass); border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 rgba(160,220,245,.06), 0 0 28px rgba(0,0,0,.5);
+}
+/* corner ticks -- stage frame signature */
+body.ingame #stage::before, body.ingame #stage::after{
+  content:''; position:absolute; width:14px; height:14px; pointer-events:none; z-index:5;
+}
+body.ingame #stage::before{top:-1px; left:-1px; border-top:1px solid var(--line2); border-left:1px solid var(--line2)}
+body.ingame #stage::after{bottom:-1px; right:-1px; border-bottom:1px solid var(--line2); border-right:1px solid var(--line2)}
+
+/* command band (header) */
+#hudTop{grid-area:top; display:flex; align-items:stretch; justify-content:center; position:relative; padding-top:8px}
+#resHud{position:absolute; top:12px; left:2px; width:206px; display:flex; flex-direction:column; gap:3px; z-index:6}
+.rrow{display:grid; grid-template-columns:22px 76px 1fr; align-items:center; gap:6px; font-family:var(--mono); font-size:11px}
+.rrow .rname{color:var(--dim2); font-size:8.5px; letter-spacing:.18em}
+.rrow .rval{color:var(--good); text-align:right; font-size:11px}
+.rrow .rside{display:flex; flex-direction:column; gap:1px}
+.rrow .rfull{color:var(--dim2); font-size:8.5px; letter-spacing:.04em; height:10px}
+.resbar{height:3px; background:var(--inset); border:1px solid rgba(125,195,225,.10)}
+.resbar i{display:block; height:100%; background:linear-gradient(90deg, var(--hud-dim), var(--hud))}
+.resbar i.full{background:var(--warn)}
+#hudTitleWrap{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; min-width:0}
+#hudTitle{
+  font-family:var(--sans); font-weight:300; font-size:22px; color:#e8f4fb;
+  letter-spacing:.58em; text-indent:.58em; text-transform:uppercase; white-space:nowrap;
+  text-shadow:0 0 18px var(--hud-glow);
+}
+#hudStrip{position:relative; width:min(560px,90%); border:1px solid var(--line);
+  border-top-color:var(--line2); padding:3px 16px; display:flex; justify-content:center; gap:18px;
+  font-family:var(--mono); font-size:10px; color:var(--dim);
+  clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 100%,0 100%);
+  background:linear-gradient(180deg, var(--hud-soft), transparent);
+}
+#hudTicker{color:var(--hud); letter-spacing:.10em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+#hudClock{color:var(--dim); letter-spacing:.14em}
+#hudFacWrap{width:208px; flex-shrink:0; display:flex; align-items:center; justify-content:flex-end; gap:10px}
+#facBadge{
+  width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-size:20px; color:var(--hud); border:1px solid var(--line2);
+  background:radial-gradient(circle at 50% 35%, var(--hud-soft), var(--glass2) 70%);
+  box-shadow:0 0 16px var(--hud-glow), inset 0 0 10px rgba(0,0,0,.6);
+}
+#facName{font-size:9px; letter-spacing:.22em; color:var(--dim); text-transform:uppercase; text-align:right}
+
+/* side nav pills */
+.navcol{display:flex; flex-direction:column; gap:12px; justify-content:flex-start; padding-top:24px}
+#navL{padding-top:76px}
+#navL{grid-area:navl} #navR{grid-area:navr}
+.navcol button{
+  font-family:var(--sans); font-size:10.5px; font-weight:600; letter-spacing:.22em; text-transform:uppercase;
+  color:#8da4b6; padding:11px 8px 11px 12px; cursor:pointer; text-align:center;
+  border:1px solid var(--line); border-radius:20px;
+  background:linear-gradient(180deg, rgba(30,42,58,.85), rgba(10,15,22,.92));
+  box-shadow:inset 0 1px 0 rgba(170,220,245,.10), inset 0 -6px 10px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.5);
+  transition:color .15s, border-color .15s, box-shadow .15s;
+}
+.navcol button:hover{color:#dceaf4; border-color:var(--line2)}
+.navcol button:focus-visible{outline:2px solid var(--hud); outline-offset:2px}
+.navcol button.active{
+  color:var(--hud); border-color:var(--hud);
+  box-shadow:inset 0 1px 0 rgba(170,220,245,.10), inset 0 -6px 10px rgba(0,0,0,.45), 0 0 14px var(--hud-glow);
+}
+/* bottom band */
+#hudBottom{grid-area:bot; display:flex; align-items:center; justify-content:center; gap:14px; position:relative}
+#empireOrb{
+  width:38px; height:38px; border-radius:50%; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; font-size:16px; color:var(--hud);
+  border:1px solid var(--line2); background:radial-gradient(circle at 50% 30%, var(--hud-soft), #060a10 75%);
+  box-shadow:0 0 14px var(--hud-glow);
+}
+#empireBtn{font-family:var(--sans); font-size:10px; font-weight:600; letter-spacing:.26em; text-transform:uppercase;
+  color:#9db3c4; border:1px solid var(--line); border-radius:14px; padding:6px 22px; cursor:pointer;
+  background:linear-gradient(180deg, rgba(30,42,58,.85), rgba(10,15,22,.92));
+}
+#empireBtn:hover{color:var(--hud); border-color:var(--hud)}
+#hudVer{position:absolute; right:6px; bottom:6px; font-family:var(--mono); font-size:9px; color:var(--dim2); letter-spacing:.08em}
+
+/* generic */
+h1,h2,h3{font-weight:600; letter-spacing:.16em; text-transform:uppercase}
+button{
+  font-family:var(--sans); font-size:11.5px; font-weight:600; letter-spacing:.10em; text-transform:uppercase;
+  background:linear-gradient(180deg, rgba(34,46,62,.9), rgba(13,19,28,.95));
+  color:var(--ink); border:1px solid var(--line2); border-radius:3px;
+  padding:7px 16px; cursor:pointer; position:relative;
+}
+button:hover:not(:disabled){border-color:var(--hud); color:#fff}
+button:focus-visible{outline:2px solid var(--hud); outline-offset:2px}
+button:disabled{opacity:.36; cursor:not-allowed}
+button.primary{
+  background:linear-gradient(180deg,#33a553,#1c6e36); border-color:#4ecf75; color:#f0fff4;
+  box-shadow:0 0 10px rgba(82,208,119,.25), inset 0 1px 0 rgba(255,255,255,.18);
+}
+button.primary:hover:not(:disabled){border-color:#7fe8a0; color:#fff}
+button.danger{
+  background:linear-gradient(180deg,#c03b30,#7e1f17); border-color:#e0584c; color:#ffeceb;
+  box-shadow:0 0 10px rgba(224,70,60,.22), inset 0 1px 0 rgba(255,255,255,.14);
+}
+button.danger:hover:not(:disabled){border-color:#ff8d80; color:#fff}
+button.small{padding:3px 10px; font-size:10px}
+.screen{display:none; position:absolute; inset:0; flex-direction:column; overflow:hidden}
+.screen.active{display:flex}
+.scroll{overflow-y:auto; flex:1; padding:16px; min-height:0}
+.scroll::-webkit-scrollbar{width:8px}
+.scroll::-webkit-scrollbar-thumb{background:#1b2736; border-radius:4px}
+.panel{background:var(--glass2); border:1px solid var(--line); padding:13px 15px; margin-bottom:12px;
+  box-shadow:inset 0 1px 0 rgba(160,220,245,.05)}
+.panel h3{font-size:10.5px; color:var(--dim); letter-spacing:.26em; border-bottom:1px solid var(--line);
+  padding-bottom:7px; margin-bottom:11px; font-weight:600}
+.row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+.grow{flex:1}
+.dim{color:var(--dim)} .ok{color:var(--good)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+.tag{font-size:9.5px; border:1px solid var(--line); border-radius:10px; padding:1px 9px; color:var(--dim);
+  letter-spacing:.10em; font-family:var(--mono); background:rgba(8,13,20,.6)}
+.tag.ok{border-color:rgba(82,208,119,.45); color:var(--good)}
+.tag.bad{border-color:rgba(224,70,60,.45); color:#eb8d85}
+.tag.warn{border-color:rgba(217,168,58,.45); color:var(--warn)}
+.num, .rval, .cost{font-family:var(--mono)}
+
+/* title */
+#screen-title{align-items:center; justify-content:center; gap:20px}
+#screen-title h1{font-size:44px; font-weight:200; color:#eef7fc; letter-spacing:.46em; text-indent:.46em;
+  text-shadow:0 0 34px var(--hud-glow); white-space:nowrap}
+#screen-title h1 span{color:var(--hud)}
+#screen-title .sub{color:var(--dim); letter-spacing:.42em; font-size:10px; text-transform:uppercase}
+#screen-title .rule{width:420px; max-width:80%; height:1px; background:linear-gradient(90deg, transparent, var(--line2), transparent)}
+#screen-title button{width:280px; padding:13px; border-radius:20px; letter-spacing:.24em}
+.scanline{position:absolute; inset:0; pointer-events:none;
+  background:repeating-linear-gradient(0deg, transparent 0 3px, rgba(0,0,0,.10) 3px 4px)}
+
+/* faction select */
+#facGrid{display:flex; gap:16px; justify-content:center; flex-wrap:wrap; padding:22px}
+.facCard{width:236px; background:var(--glass2); border:1px solid var(--line); border-radius:4px;
+  padding:18px; cursor:pointer; text-align:center; transition:border-color .15s, box-shadow .15s}
+.facCard:hover{border-color:var(--fc); box-shadow:0 0 18px rgba(0,0,0,.6), 0 0 14px color-mix(in srgb, var(--fc) 30%, transparent)}
+.facCard .sym{font-size:46px; color:var(--fc); text-shadow:0 0 18px var(--fc)}
+.facCard h3{color:var(--fc); margin:10px 0 4px; font-size:13px}
+.facCard ul{list-style:none; font-size:11px; color:var(--dim); margin-top:10px; text-align:left}
+
+/* continent grid */
+#contWrap{display:flex; justify-content:center; padding:10px; overflow:auto; flex:1; min-height:0}
+#contCanvas{background:var(--inset); border:1px solid var(--line); image-rendering:pixelated; cursor:crosshair; max-width:100%}
+#buildPalette{display:flex; gap:14px; padding:8px 12px; background:rgba(6,10,16,.88);
+  border-top:1px solid var(--line); overflow-x:auto; flex-shrink:0; align-items:stretch}
+.palCat{display:flex; flex-direction:column; flex-shrink:0}
+.palCatHd{font-size:8.5px; letter-spacing:.26em; color:var(--dim2); text-transform:uppercase;
+  border-bottom:1px solid var(--line); margin-bottom:5px; padding:1px 2px 3px; font-weight:600}
+.palGrid{display:flex; gap:6px}
+.palItem{width:82px; text-align:center; background:linear-gradient(180deg, rgba(22,32,45,.9), rgba(9,14,21,.95));
+  border:1px solid var(--line); border-radius:3px; padding:5px 4px; cursor:pointer; font-size:9.5px;
+  position:relative; color:#a8bccb; transition:border-color .12s, box-shadow .12s}
+.palItem:hover{border-color:var(--line2)}
+.palItem.sel{border-color:var(--hud); box-shadow:0 0 12px var(--hud-glow); color:#fff}
+.palItem canvas{display:block; margin:0 auto 3px; filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.palItem .cost{color:var(--dim2); font-size:8.5px}
+.palItem .cnt{position:absolute; top:2px; right:4px; font-family:var(--mono); font-size:9px; color:var(--hud)}
+.palItem.cant{opacity:.38}
+
+/* building detail card */
+.bldCard{max-width:430px; margin:0 auto; background:var(--glass2); border:1px solid var(--line);
+  padding:16px 18px; box-shadow:0 0 24px rgba(0,0,0,.55)}
+.bldCard .bname{text-align:center; font-size:14px; letter-spacing:.2em; color:#eaf3f9; text-transform:uppercase}
+.bldCard .blv{text-align:center; color:var(--dim); font-family:var(--mono); font-size:11px; margin:2px 0 12px}
+.bldBtns{display:flex; gap:8px; margin:12px 0}
+.bldBtns .primary{flex:1}
+.costCols{display:flex; gap:0; border:1px solid var(--line); margin:10px 0}
+.costCols .cc{flex:1; text-align:center; padding:6px 4px; border-right:1px solid var(--line)}
+.costCols .cc:last-child{border-right:none}
+.costCols .cc .l{font-size:8.5px; letter-spacing:.14em; color:var(--dim2); text-transform:uppercase}
+.costCols .cc .v{font-family:var(--mono); font-size:11.5px; margin-top:2px}
+.specline{font-family:var(--mono); font-size:10.5px; color:var(--dim); margin-top:3px}
+.specline b{color:var(--ink); font-weight:400}
+
+/* research */
+.tabs{display:flex; gap:5px; flex-wrap:wrap; margin-bottom:10px}
+.tabs button{border-radius:14px; padding:5px 14px; font-size:10px; letter-spacing:.16em}
+.tabs button.active{border-color:var(--hud); color:var(--hud); box-shadow:0 0 10px var(--hud-glow)}
+.resItem{display:flex; gap:10px; align-items:center; background:rgba(14,21,31,.8); border:1px solid var(--line);
+  padding:9px 11px; margin-bottom:6px; border-radius:3px}
+.resItem.done{border-color:rgba(82,208,119,.4); opacity:.7}
+.resItem.locked{opacity:.42}
+.resItem .nm{color:#eaf3f9; letter-spacing:.04em}
+.resItem .fx{font-size:11px; color:var(--good); font-family:var(--mono)}
+
+/* battles */
+.battleCanvasWrap{flex:1; display:flex; align-items:center; justify-content:center; padding:8px; overflow:hidden; min-height:0}
+canvas.battle{background:#070a10; border:1px solid var(--line); max-width:100%; max-height:100%}
+#battleLog,#fbLog{height:84px; overflow-y:auto; background:rgba(6,10,16,.9); border-top:1px solid var(--line);
+  padding:6px 12px; font-size:10.5px; flex-shrink:0; font-family:var(--mono)}
+#battleLog div,#fbLog div{color:var(--dim)}
+#battleLog div.hl,#fbLog div.hl{color:var(--hud)}
+
+/* star map */
+#starCanvas{background:#05080d; border:1px solid var(--line); cursor:pointer; max-width:100%}
+
+/* toasts / modal */
+#toasts{position:fixed; top:104px; right:18px; z-index:90; display:flex; flex-direction:column; gap:6px; pointer-events:none}
+.toast{background:var(--glass2); border:1px solid var(--line2); border-left:3px solid var(--hud);
+  padding:8px 14px; font-size:11px; letter-spacing:.05em; color:#eaf3f9; max-width:330px;
+  box-shadow:0 4px 14px rgba(0,0,0,.5); animation:tIn .2s ease-out}
+.toast.bad{border-left-color:var(--bad)}
+@keyframes tIn{from{transform:translateX(24px); opacity:0}}
+#modalOv{position:fixed; inset:0; background:rgba(2,4,8,.78); backdrop-filter:blur(2px);
+  z-index:100; display:none; align-items:center; justify-content:center}
+#modalOv.open{display:flex}
+#modalBox{background:var(--glass2); border:1px solid var(--line2); min-width:320px; max-width:530px; max-height:80vh;
+  display:flex; flex-direction:column; box-shadow:0 0 36px rgba(0,0,0,.7), 0 0 18px var(--hud-soft); position:relative}
+#modalBox::before{content:''; position:absolute; top:-1px; left:-1px; width:13px; height:13px;
+  border-top:1px solid var(--hud); border-left:1px solid var(--hud)}
+#modalBox::after{content:''; position:absolute; bottom:-1px; right:-1px; width:13px; height:13px;
+  border-bottom:1px solid var(--hud); border-right:1px solid var(--hud)}
+#modalBox header{padding:11px 16px; border-bottom:1px solid var(--line); color:var(--hud);
+  letter-spacing:.20em; text-transform:uppercase; font-size:11px; font-weight:600}
+#modalBody{padding:15px 16px; overflow-y:auto}
+#modalBody input[type=number]{font-family:var(--mono); border-radius:2px}
+#modalBtns{display:flex; gap:8px; justify-content:flex-end; padding:10px 14px; border-top:1px solid var(--line)}
+
+/* misc lists */
+.unitRow{display:flex; align-items:center; gap:10px; background:rgba(14,21,31,.8); border:1px solid var(--line);
+  padding:8px 11px; margin-bottom:6px; border-radius:3px}
+.unitRow canvas{flex-shrink:0}
+.qty{color:#fff; min-width:46px; text-align:right; font-family:var(--mono)}
+.qbar{height:4px; background:var(--inset); margin-top:3px}
+.qbar i{display:block;height:100%;background:linear-gradient(90deg,var(--hud-dim),var(--hud))}
+.sysCard{background:rgba(14,21,31,.8); border:1px solid var(--line); padding:10px; margin-bottom:8px}
+.sysCard h3{font-size:13px}
+.contChip{display:inline-block; border:1px solid var(--line); border-radius:10px; padding:2px 9px; margin:2px; font-size:10px; cursor:pointer}
+.contChip.conq{border-color:rgba(82,208,119,.45); color:var(--good)}
+.contChip.hostile{border-color:rgba(224,70,60,.45); color:#eb8d85}
+#devPanel{position:fixed; bottom:0; right:0; width:240px; background:var(--glass2); border:1px solid var(--warn);
+  padding:10px 12px; z-index:80; display:none; box-shadow:0 0 24px rgba(0,0,0,.7)}
+#devPanel.open{display:block}
+.kbd{border:1px solid var(--line); border-radius:3px; padding:0 4px; font-size:10px; color:var(--dim); font-family:var(--mono)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
+@media (max-width:900px){
+  #app{grid-template-columns:120px minmax(0,1fr) 120px}
+  #resHud{width:150px} #hudFacWrap{width:150px}
+  #hudTitle{font-size:15px; letter-spacing:.34em; text-indent:.34em}
+  .navcol button{letter-spacing:.12em; font-size:9.5px; padding:9px 4px}
+}
+@media (max-width:640px){
+  #app{grid-template-columns:1fr; grid-template-rows:96px auto minmax(0,1fr) 54px;
+    grid-template-areas:"top" "navl" "stage" "bot"}
+  #navR{display:none}
+  #navL{flex-direction:row; flex-wrap:wrap; padding-top:4px; gap:6px}
+  #screen-title h1{font-size:24px}
+}
+</style>
+</head>
+<body>
+<div id="stars"></div>
+<div id="app">
+
+  <header id="hudTop" class="chrome">
+    <div id="resHud"></div>
+    <div id="hudTitleWrap">
+      <div id="hudTitle">Legion Galaxy</div>
+      <div id="hudStrip"><span id="hudTicker"></span><span id="hudClock"></span></div>
+    </div>
+    <div id="hudFacWrap"><div id="facName"></div><div id="facBadge" title=""></div></div>
+  </header>
+
+  <nav id="navL" class="chrome navcol" aria-label="Empire"></nav>
+
+  <main id="stage">
+  <!-- TITLE -->
+  <div class="screen active" id="screen-title">
+    <div class="scanline"></div>
+    <h1>Legion <span>Galaxy</span></h1>
+    <div class="sub">Conquer &middot; Colonize &middot; Command</div>
+    <div class="rule"></div>
+    <button class="primary" onclick="newCampaign()">New Campaign</button>
+    <button id="btnContinue" onclick="continueCampaign()">Continue</button>
+  </div>
+
+  <!-- FACTION SELECT -->
+  <div class="screen" id="screen-faction">
+    <div class="scroll">
+      <div class="panel"><h3>Choose Your Allegiance</h3>
+        <div class="dim" style="font-size:11px">Your faction shapes your empire permanently. Choose with care, Commander.</div></div>
+      <div id="facGrid"></div>
+    </div>
+  </div>
+
+  <!-- HOME / COMMAND -->
+  <div class="screen" id="screen-home">
+    <div class="scroll" id="homeBody"></div>
+  </div>
+
+  <!-- CONTINENT BUILD -->
+  <div class="screen" id="screen-continent">
+    <div class="panel" style="margin:8px 10px 0" id="contHeader"></div>
+    <div id="contWrap"><canvas id="contCanvas"></canvas></div>
+    <div id="buildPalette"></div>
+  </div>
+
+  <!-- BUILDING DETAIL -->
+  <div class="screen" id="screen-building">
+    <div class="scroll" id="bldBody"></div>
+  </div>
+
+  <!-- TROOPS -->
+  <div class="screen" id="screen-troops">
+    <div class="scroll" id="troopBody"></div>
+  </div>
+
+  <!-- RESEARCH -->
+  <div class="screen" id="screen-research">
+    <div class="scroll" id="resBody"></div>
+  </div>
+
+  <!-- STAR MAP -->
+  <div class="screen" id="screen-starmap">
+    <div class="scroll" id="starBody"></div>
+  </div>
+
+  <!-- FLEET -->
+  <div class="screen" id="screen-fleet">
+    <div class="scroll" id="fleetBody"></div>
+  </div>
+
+  <!-- FLEET BATTLE -->
+  <div class="screen" id="screen-fleetbattle">
+    <div class="panel" style="margin:8px 10px 0" id="fbHeader"></div>
+    <div class="battleCanvasWrap"><canvas id="fbCanvas" class="battle"></canvas></div>
+    <div id="fbLog"></div>
+  </div>
+
+  <!-- GROUND BATTLE -->
+  <div class="screen" id="screen-battle">
+    <div class="panel" style="margin:8px 10px 0" id="battleHeader"></div>
+    <div class="battleCanvasWrap"><canvas id="battleCanvas" class="battle"></canvas></div>
+    <div id="battleLog"></div>
+  </div>
+
+  <!-- SOLAR SYSTEM -->
+  <div class="screen" id="screen-solar">
+    <div class="scroll" id="solarBody"></div>
+  </div>
+  </main>
+
+  <nav id="navR" class="chrome navcol" aria-label="Galaxy"></nav>
+
+  <footer id="hudBottom" class="chrome">
+    <div id="empireOrb" title="Command overview"></div>
+    <button id="empireBtn">Empire</button>
+    <span id="hudVer">v1.1 &middot; local save &middot; dev</span>
+  </footer>
+
+</div>
+<div id="toasts"></div>
+<div id="modalOv"><div id="modalBox"><header id="modalTitle"></header><div id="modalBody"></div><div id="modalBtns"></div></div></div>
+<div id="devPanel"></div>
+<script>
+'use strict';
+/* ============================================================
+   LEGION GALAXY -- single-file MMORTS
+   ============================================================ */
+
+const TICK_MS = 3000;            // production tick
+const AUTOSAVE_MS = 30000;
+const OFFLINE_CAP_MS = 8 * 3600 * 1000;
+const SAVE_KEY = 'legionGalaxySave_v1';
+
+const GRID_W = 20, GRID_H = 14, CELL = 36;
+const ROAD_EVERY = 5;            // roads at x%5==4, y%5==4 -> 4x4 buildable blocks
+const MAX_SYSTEMS = 5;           // homeworld + 4 colonies
+const SUPPLY_FOOD = 2, SUPPLY_METAL = 1;   // per unconquered continent per tick
+const OFFWORLD_DEF_MULT = { FORTIFIED: 1.6, GUARDED: 1.3, CONTESTED: 1.0 };
+// ^ hook for future player-built / multiplayer colony defenses
+
+const RES_KEYS = ['metal','food','pop','research','excellorant','energy','credits','commodityCrates'];
+const RES_LABEL = { metal:'Metal', food:'Food', pop:'Pop', research:'Research',
+  excellorant:'Excellorant', energy:'Energy', credits:'Credits', commodityCrates:'Crates' };
+
+/* -------- FACTIONS -------- */
+const FACTION_DEFS = {
+  neutral:     { name:'Unaligned', sym:'◦', cls:'',                color:'#9aa2ad',
+    prodMult:1.0, combatMult:1.0, researchMult:1.0,
+    blurb:'Default command profile.' },
+  legion:      { name:'The Legion', sym:'☠', cls:'fac-legion',     color:'#c8332e',
+    prodMult:0.90, combatMult:1.18, researchMult:1.0,
+    blurb:'War-forged remnant army. Conquest is doctrine.',
+    perks:['+18% combat attack & defense','-10% production'] },
+  consortium:  { name:'The Consortium', sym:'⚙', cls:'fac-consortium', color:'#d4a02a',
+    prodMult:1.18, combatMult:0.90, researchMult:1.0,
+    blurb:'Industrial cartel. Everything has a price.',
+    perks:['+18% production','-10% combat'] },
+  synthesis:   { name:'The Synthesis', sym:'◈', cls:'fac-synthesis', color:'#3fb6c4',
+    prodMult:0.90, combatMult:1.0, researchMult:1.20,
+    blurb:'Post-human science collective. Knowledge is armor.',
+    perks:['+20% research','-10% production'] },
+};
+
+/* -------- BUILDINGS -------- */
+const BUILDING_DEFS = {
+  colonyCenter:{ name:'Colony Center', w:2,h:2, cat:'infrastructure', maxLevel:5,
+    cost:{metal:0}, prod:{pop:0.6, credits:0.4}, unique:true,
+    desc:'Administrative core. Generates population and tax credits.' },
+  metalMine:   { name:'Metal Mine', w:1,h:1, cat:'economy', maxLevel:8,
+    cost:{metal:40,credits:10}, prod:{metal:1.6}, desc:'Strip-mines crustal ore.' },
+  hydroFarm:   { name:'Hydro Farm', w:1,h:1, cat:'economy', maxLevel:8,
+    cost:{metal:35,credits:8}, prod:{food:1.8}, desc:'Sealed crop vats. Feeds troops and colonists.' },
+  habBlock:    { name:'Hab Block', w:1,h:2, cat:'economy', maxLevel:6,
+    cost:{metal:60,food:20}, prod:{pop:0.8}, desc:'Stacked living quarters.' },
+  powerPlant:  { name:'Power Plant', w:1,h:1, cat:'economy', maxLevel:8,
+    cost:{metal:55,credits:15}, prod:{energy:1.5}, desc:'Fission core. Powers the grid.' },
+  excellorantRig:{ name:'Excellorant Rig', w:2,h:1, cat:'economy', maxLevel:6,
+    cost:{metal:120,energy:40}, prod:{excellorant:0.5}, desc:'Extracts exotic excellorant strata.' },
+  tradeHub:    { name:'Trade Hub', w:2,h:1, cat:'economy', maxLevel:6,
+    cost:{metal:90,food:30}, prod:{credits:1.2}, desc:'Frontier exchange. Mints credits.' },
+  crateDepot:  { name:'Crate Depot', w:1,h:1, cat:'economy', maxLevel:5,
+    cost:{metal:80,credits:40}, prod:{commodityCrates:0.25}, desc:'Packs surplus into commodity crates.' },
+  storageVault:{ name:'Storage Vault', w:1,h:1, cat:'economy', maxLevel:8,
+    cost:{metal:70}, prod:{}, storage:600, desc:'Hardened silo. +600 cap per level (all resources).' },
+  researchLab: { name:'Research Lab', w:2,h:2, cat:'science', maxLevel:8,
+    cost:{metal:110,energy:30}, prod:{research:1.0}, desc:'Tech archive and lab complex.' },
+  barracks:    { name:'Barracks', w:2,h:2, cat:'military', maxLevel:5,
+    cost:{metal:100,food:40}, prod:{}, desc:'Trains ground forces. Each level: -5% troop upkeep, +1 training slot.' },
+  warFactory:  { name:'War Factory', w:2,h:2, cat:'military', maxLevel:5,
+    cost:{metal:160,energy:50}, prod:{}, desc:'Unlocks tanks & cavalry tiers. Speeds armor training.' },
+  turret:      { name:'Turret', w:1,h:1, cat:'military', maxLevel:5,
+    cost:{metal:90,energy:20}, prod:{}, def:8, desc:'Auto-cannon emplacement. +8 defense per level.' },
+  bunker:      { name:'Bunker', w:1,h:1, cat:'military', maxLevel:5,
+    cost:{metal:140,energy:30}, prod:{}, def:25, desc:'Reinforced strongpoint. +25 defense per level.' },
+  spaceport:   { name:'Spaceport', w:2,h:2, cat:'infrastructure', maxLevel:5,
+    cost:{metal:220,energy:80,credits:60}, prod:{}, unique:true,
+    desc:'Orbital lift complex. Required to build ships and launch missions.' },
+  commsArray:  { name:'Comms Array', w:1,h:1, cat:'infrastructure', maxLevel:5,
+    cost:{metal:75,energy:25}, prod:{research:0.3}, desc:'Deep-space relay. Trickle of intercepted research.' },
+};
+const BUILD_CATEGORIES = {
+  economy:['metalMine','hydroFarm','habBlock','powerPlant','excellorantRig','tradeHub','crateDepot','storageVault'],
+  military:['barracks','warFactory','turret','bunker'],
+  science:['researchLab'],
+  infrastructure:['colonyCenter','spaceport','commsArray'],
+};
+const BUILD_TIME_BASE = 12;   // seconds at level 1, scales with level
+const COST_CURVE = 1.7;       // per-level cost multiplier
+
+/* -- canvas pixel-art drawers (key light upper-left, emissive accents) -- */
+function shade(c, ctx, x,y,w,h, base, lit, dark){
+  ctx.fillStyle=base; ctx.fillRect(x,y,w,h);
+  ctx.fillStyle=lit;  ctx.fillRect(x,y,w,2); ctx.fillRect(x,y,2,h);
+  ctx.fillStyle=dark; ctx.fillRect(x,y+h-2,w,2); ctx.fillRect(x+w-2,y,2,h);
+}
+const BUILDING_DRAWERS = {
+  colonyCenter(ctx,x,y,w,h,lv){ shade(0,ctx,x+2,y+2,w-4,h-4,'#3a3f49','#565d68','#1c1f25');
+    ctx.fillStyle='#2a2e36'; ctx.fillRect(x+w*0.3,y+h*0.18,w*0.4,h*0.34);
+    ctx.fillStyle='#d4a02a'; ctx.fillRect(x+w*0.44,y+h*0.26,w*0.12,h*0.1);
+    ctx.fillStyle='#8a4a2a'; ctx.fillRect(x+4,y+h-8,w-8,3); },
+  metalMine(ctx,x,y,w,h){ shade(0,ctx,x+3,y+8,w-6,h-11,'#4a4338','#6a5f4d','#262119');
+    ctx.strokeStyle='#6a7079'; ctx.beginPath(); ctx.moveTo(x+5,y+h-4); ctx.lineTo(x+w/2,y+4); ctx.lineTo(x+w-5,y+h-4); ctx.stroke();
+    ctx.fillStyle='#c4703e'; ctx.fillRect(x+w/2-2,y+4,4,4); },
+  hydroFarm(ctx,x,y,w,h){ shade(0,ctx,x+3,y+5,w-6,h-8,'#23362a','#37523f','#101a13');
+    ctx.fillStyle='#5fa86a'; for(let i=0;i<3;i++) ctx.fillRect(x+6+i*((w-14)/2),y+9,3,h-16);
+    ctx.fillStyle='#9ad0e8'; ctx.fillRect(x+3,y+5,w-6,2); },
+  habBlock(ctx,x,y,w,h){ shade(0,ctx,x+4,y+3,w-8,h-6,'#39404b','#535c69','#1b1f25');
+    ctx.fillStyle='#c9a13b'; for(let r=0;r<4;r++)for(let c=0;c<2;c++) if((r+c)%2===0) ctx.fillRect(x+9+c*9,y+7+r*((h-14)/4),4,4); },
+  powerPlant(ctx,x,y,w,h){ shade(0,ctx,x+3,y+8,w-6,h-11,'#3d3a45','#5a5666','#1d1b21');
+    ctx.fillStyle='#2a2e36'; ctx.fillRect(x+w/2-4,y+3,8,8);
+    ctx.fillStyle='#3fb6c4'; ctx.fillRect(x+w/2-2,y+5,4,4);
+    ctx.fillStyle='#9aa2ad'; ctx.fillRect(x+6,y+8,2,h-12); },
+  excellorantRig(ctx,x,y,w,h){ shade(0,ctx,x+3,y+6,w-6,h-9,'#33283d','#4d3d5c','#170f1e');
+    ctx.fillStyle='#b06ad6'; ctx.fillRect(x+w*0.25,y+h*0.35,5,5); ctx.fillRect(x+w*0.62,y+h*0.3,5,5);
+    ctx.strokeStyle='#6a7079'; ctx.strokeRect(x+w*0.2,y+3,w*0.6,5); },
+  tradeHub(ctx,x,y,w,h){ shade(0,ctx,x+3,y+5,w-6,h-8,'#46402f','#665d44','#241f15');
+    ctx.fillStyle='#d4a02a'; ctx.fillRect(x+w/2-6,y+h/2-3,12,6);
+    ctx.fillStyle='#8a4a2a'; ctx.fillRect(x+5,y+h-7,w-10,2); },
+  crateDepot(ctx,x,y,w,h){ shade(0,ctx,x+4,y+10,w-8,h-13,'#4a4338','#6a5f4d','#262119');
+    ctx.fillStyle='#8a4a2a'; ctx.fillRect(x+7,y+5,8,7); ctx.fillRect(x+w-15,y+7,8,7);
+    ctx.strokeStyle='#1c1f26'; ctx.strokeRect(x+7,y+5,8,7); },
+  storageVault(ctx,x,y,w,h){ shade(0,ctx,x+4,y+4,w-8,h-7,'#3a4047','#555e69','#1b1f24');
+    ctx.fillStyle='#15171c'; ctx.beginPath(); ctx.arc(x+w/2,y+h/2,6,0,7); ctx.fill();
+    ctx.strokeStyle='#9aa2ad'; ctx.beginPath(); ctx.arc(x+w/2,y+h/2,6,0,7); ctx.stroke(); },
+  researchLab(ctx,x,y,w,h){ shade(0,ctx,x+3,y+6,w-6,h-9,'#28333d','#3d4c5b','#121a20');
+    ctx.fillStyle='#3fb6c4'; ctx.beginPath(); ctx.arc(x+w/2,y+h*0.42,7,0,7); ctx.fill();
+    ctx.fillStyle='#0d1318'; ctx.beginPath(); ctx.arc(x+w/2,y+h*0.42,4,0,7); ctx.fill(); },
+  barracks(ctx,x,y,w,h){ shade(0,ctx,x+3,y+8,w-6,h-11,'#43342c','#614c40','#211913');
+    ctx.fillStyle='#c8332e'; ctx.fillRect(x+6,y+4,3,9);
+    ctx.fillStyle='#6a7079'; ctx.fillRect(x+w*0.3,y+h*0.45,w*0.4,h*0.3); },
+  warFactory(ctx,x,y,w,h){ shade(0,ctx,x+3,y+10,w-6,h-13,'#3c3c3c','#585858','#1c1c1c');
+    ctx.fillStyle='#2a2e36'; ctx.fillRect(x+8,y+3,7,10); ctx.fillRect(x+w-17,y+3,7,10);
+    ctx.fillStyle='#c4703e'; ctx.fillRect(x+10,y+5,3,3); },
+  turret(ctx,x,y,w,h){ shade(0,ctx,x+8,y+h-12,w-16,8,'#3a3f49','#565d68','#1c1f25');
+    ctx.strokeStyle='#9aa2ad'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(x+w/2,y+h-10); ctx.lineTo(x+w-7,y+7); ctx.stroke(); ctx.lineWidth=1;
+    ctx.fillStyle='#c8332e'; ctx.fillRect(x+w-9,y+5,4,4); },
+  bunker(ctx,x,y,w,h){ ctx.fillStyle='#3a3f49'; ctx.beginPath();
+    ctx.moveTo(x+4,y+h-4); ctx.lineTo(x+8,y+8); ctx.lineTo(x+w-8,y+8); ctx.lineTo(x+w-4,y+h-4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#565d68'; ctx.fillRect(x+8,y+8,w-16,3);
+    ctx.fillStyle='#0d0f13'; ctx.fillRect(x+w/2-6,y+h/2,12,4); },
+  spaceport(ctx,x,y,w,h){ shade(0,ctx,x+3,y+h-14,w-6,10,'#3a3f49','#565d68','#1c1f25');
+    ctx.fillStyle='#6a7079'; ctx.beginPath(); ctx.moveTo(x+w/2-7,y+h-14); ctx.lineTo(x+w/2,y+6); ctx.lineTo(x+w/2+7,y+h-14); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#3fb6c4'; ctx.fillRect(x+w/2-2,y+h-12,4,5); },
+  commsArray(ctx,x,y,w,h){ shade(0,ctx,x+10,y+h-10,w-20,6,'#3a3f49','#565d68','#1c1f25');
+    ctx.strokeStyle='#9aa2ad'; ctx.beginPath(); ctx.arc(x+w/2,y+10,8,0.6,2.5); ctx.stroke();
+    ctx.fillStyle='#3fb6c4'; ctx.fillRect(x+w/2-1,y+9,3,3);
+    ctx.strokeStyle='#6a7079'; ctx.beginPath(); ctx.moveTo(x+w/2,y+12); ctx.lineTo(x+w/2,y+h-10); ctx.stroke(); },
+};
+/* -------- TROOPS -------- */
+const TROOP_DEFS = {
+  inf1:{ name:'Rifle Squad',    kind:'infantry', tier:1, cost:{food:15,credits:5},            str:4,  hp:20, time:6  },
+  inf2:{ name:'Shock Troopers', kind:'infantry', tier:2, cost:{food:30,metal:10,credits:12},  str:9,  hp:38, time:12, reqResearch:'mil_inf2' },
+  inf3:{ name:'Praetorians',    kind:'infantry', tier:3, cost:{food:55,metal:25,excellorant:2}, str:18, hp:70, time:24, reqResearch:'mil_inf3' },
+  tank1:{ name:'Scout Tank',    kind:'tanks',    tier:1, cost:{metal:40,energy:10},           str:10, hp:60, time:14, reqBuilding:'warFactory' },
+  tank2:{ name:'Main Battle Tank',kind:'tanks',  tier:2, cost:{metal:80,energy:25,credits:20},str:22, hp:110,time:26, reqResearch:'mil_tank2' },
+  tank3:{ name:'Siege Crawler', kind:'tanks',    tier:3, cost:{metal:150,energy:50,excellorant:4}, str:42, hp:200, time:48, reqResearch:'mil_tank3' },
+  cav1:{ name:'Skimmer Riders', kind:'cavalry',  tier:1, cost:{food:25,metal:15},             str:7,  hp:32, time:9,  reqBuilding:'warFactory' },
+  cav2:{ name:'Grav Lancers',   kind:'cavalry',  tier:2, cost:{food:45,metal:35,energy:15},   str:15, hp:55, time:18, reqResearch:'mil_cav2' },
+  cav3:{ name:'Storm Hussars',  kind:'cavalry',  tier:3, cost:{food:80,metal:60,excellorant:3}, str:30, hp:95, time:34, reqResearch:'mil_cav3' },
+};
+const TROOP_UPKEEP_FOOD = 0.3;          // per troop per tick
+const BARRACKS_UPKEEP_CUT = 0.05;       // per barracks level, max 25%
+
+/* -------- FLEET (5 classes, 16 variants) -------- */
+const SHIP_CLASSES = ['miner','fighter','carrier','cruiser','dreadnaught'];
+const SHIP_DEFS = {
+  miner1:{ name:'Mule Miner',       cls:'miner', tier:1, cost:{metal:120,credits:40},  str:2,  hp:60,  cargo:200, time:20 },
+  miner2:{ name:'Atlas Hauler',     cls:'miner', tier:2, cost:{metal:240,credits:90,energy:30}, str:4, hp:120, cargo:200, time:38, reqResearch:'flt_logistics' },
+  fighter1:{ name:'Wasp',           cls:'fighter', tier:1, cost:{metal:80,energy:20},  str:8,  hp:30,  cargo:0, time:12 },
+  fighter2:{ name:'Hornet',         cls:'fighter', tier:2, cost:{metal:140,energy:40}, str:15, hp:50,  cargo:0, time:20, reqResearch:'flt_fighters2' },
+  fighter3:{ name:'Reaper',         cls:'fighter', tier:3, cost:{metal:220,energy:70,excellorant:2}, str:26, hp:75, cargo:0, time:32, reqResearch:'flt_fighters3' },
+  fighter4:{ name:'Spectre',        cls:'fighter', tier:4, cost:{metal:340,energy:110,excellorant:5}, str:42, hp:105, cargo:0, time:48, reqResearch:'flt_fighters4' },
+  carrier1:{ name:'Anvil Carrier',  cls:'carrier', tier:1, cost:{metal:400,energy:120,credits:100}, str:18, hp:260, cargo:80, time:60, reqResearch:'flt_carriers' },
+  carrier2:{ name:'Bastion Carrier',cls:'carrier', tier:2, cost:{metal:700,energy:220,credits:180}, str:32, hp:430, cargo:120, time:95, reqResearch:'flt_carriers2' },
+  carrier3:{ name:'Citadel Carrier',cls:'carrier', tier:3, cost:{metal:1100,energy:380,excellorant:12}, str:55, hp:680, cargo:160, time:140, reqResearch:'flt_carriers3' },
+  cruiser1:{ name:'Saber Cruiser',  cls:'cruiser', tier:1, cost:{metal:300,energy:90}, str:28, hp:160, cargo:20, time:45, reqResearch:'flt_cruisers' },
+  cruiser2:{ name:'Falchion',       cls:'cruiser', tier:2, cost:{metal:480,energy:150,credits:80}, str:46, hp:250, cargo:30, time:70, reqResearch:'flt_cruisers2' },
+  cruiser3:{ name:'Claymore',       cls:'cruiser', tier:3, cost:{metal:720,energy:240,excellorant:6}, str:72, hp:380, cargo:40, time:100, reqResearch:'flt_cruisers3' },
+  cruiser4:{ name:'Zweihander',     cls:'cruiser', tier:4, cost:{metal:1050,energy:360,excellorant:14}, str:108, hp:540, cargo:50, time:140, reqResearch:'flt_cruisers4' },
+  dread1:{ name:'Warlord',          cls:'dreadnaught', tier:1, cost:{metal:1600,energy:500,excellorant:20,credits:300}, str:160, hp:1100, cargo:60, time:200, reqResearch:'flt_dread' },
+  dread2:{ name:'Tyrant',           cls:'dreadnaught', tier:2, cost:{metal:2500,energy:800,excellorant:40,credits:500}, str:250, hp:1700, cargo:80, time:300, reqResearch:'flt_dread2' },
+  dread3:{ name:'Sovereign',        cls:'dreadnaught', tier:3, cost:{metal:3800,energy:1200,excellorant:75,credits:800}, str:380, hp:2600, cargo:100, time:420, reqResearch:'flt_dread3' },
+};
+
+/* -------- RESEARCH (6 branches, 54 items) -------- */
+/* tuple: [id, branch, name, cost{}, prereqs[], effects{}, desc] */
+const _R = [
+// -- military (9)
+['mil_doctrine','military','Combat Doctrine',{research:40},[],{combatAtk:0.05},'+5% ground attack'],
+['mil_armor1','military','Composite Armor',{research:60},['mil_doctrine'],{combatDef:0.05},'+5% ground defense'],
+['mil_inf2','military','Shock Training',{research:90},['mil_doctrine'],{unlock:'inf2'},'Unlocks Shock Troopers (Inf T2)'],
+['mil_tank2','military','Armored Corps',{research:140,metal:100},['mil_inf2'],{unlock:'tank2'},'Unlocks Main Battle Tanks (T2)'],
+['mil_cav2','military','Grav Harness',{research:140,energy:60},['mil_inf2'],{unlock:'cav2'},'Unlocks Grav Lancers (Cav T2)'],
+['mil_armor2','military','Reactive Plating',{research:220},['mil_armor1'],{combatDef:0.10},'+10% ground defense'],
+['mil_inf3','military','Praetorian Program',{research:320,excellorant:10},['mil_tank2','mil_armor2'],{unlock:'inf3'},'Unlocks Praetorians (Inf T3)'],
+['mil_tank3','military','Siege Engineering',{research:420,excellorant:18},['mil_inf3'],{unlock:'tank3'},'Unlocks Siege Crawlers (T3)'],
+['mil_cav3','military','Storm Doctrine',{research:420,excellorant:18},['mil_cav2','mil_armor2'],{unlock:'cav3',combatAtk:0.10},'Unlocks Storm Hussars; +10% attack'],
+// -- engineering (9)
+['eng_tools','engineering','Powered Tools',{research:35},[],{buildSpeed:0.10},'-10% construction time'],
+['eng_mining1','engineering','Deep Bores',{research:70},['eng_tools'],{prod_metal:0.10},'+10% metal production'],
+['eng_power1','engineering','Reactor Tuning',{research:70},['eng_tools'],{prod_energy:0.10},'+10% energy production'],
+['eng_storage','engineering','Compression Silos',{research:120},['eng_mining1'],{storageMult:0.25},'+25% storage capacity'],
+['eng_mining2','engineering','Plasma Drills',{research:200},['eng_mining1'],{prod_metal:0.20},'+20% metal production'],
+['eng_power2','engineering','Breeder Cores',{research:200},['eng_power1'],{prod_energy:0.20},'+20% energy production'],
+['eng_prefab','engineering','Prefab Modules',{research:280},['eng_storage'],{buildSpeed:0.20},'-20% construction time'],
+['eng_exc1','engineering','Strata Mapping',{research:340,energy:100},['eng_mining2'],{prod_excellorant:0.25},'+25% excellorant extraction'],
+['eng_mega','engineering','Megastructure Codes',{research:520,excellorant:20},['eng_prefab','eng_exc1'],{buildSpeed:0.25,storageMult:0.5},'-25% build time, +50% storage'],
+// -- science (9)
+['sci_method','science','Field Method',{research:30},[],{prod_research:0.10},'+10% research output'],
+['sci_archives','science','Data Archives',{research:80},['sci_method'],{prod_research:0.10},'+10% research output'],
+['sci_ai1','science','Analytic Engines',{research:160},['sci_archives'],{prod_research:0.15},'+15% research output'],
+['sci_med','science','Combat Medicine',{research:180},['sci_archives'],{combatDef:0.08},'+8% ground defense'],
+['sci_xeno','science','Xenobiology',{research:260},['sci_ai1'],{combatAtk:0.08},'+8% attack vs aliens'],
+['sci_ai2','science','Cognition Lattice',{research:380},['sci_ai1'],{prod_research:0.25},'+25% research output'],
+['sci_terra','science','Terraform Theory',{research:450},['sci_xeno'],{colonyCostMult:-0.15},'-15% colony founding cost'],
+['sci_exc','science','Excellorant Theory',{research:520,excellorant:15},['sci_ai2'],{prod_excellorant:0.30},'+30% excellorant extraction'],
+['sci_singularity','science','Singularity Studies',{research:800,excellorant:30},['sci_ai2','sci_terra'],{prod_research:0.40},'+40% research output'],
+// -- economy (9)
+['eco_ledger','economy','Frontier Ledger',{research:35},[],{prod_credits:0.10},'+10% credit income'],
+['eco_farming1','economy','Crop Splicing',{research:70},['eco_ledger'],{prod_food:0.15},'+15% food production'],
+['eco_trade1','economy','Trade Compacts',{research:120},['eco_ledger'],{tradeRates:0.10,prod_credits:0.10},'+10% credits, better trade rates'],
+['eco_housing','economy','Arcology Permits',{research:160},['eco_farming1'],{prod_pop:0.20},'+20% population growth'],
+['eco_farming2','economy','Vat Proteins',{research:240},['eco_farming1'],{prod_food:0.25},'+25% food production'],
+['eco_crates','economy','Bulk Packaging',{research:300},['eco_trade1'],{prod_commodityCrates:0.30},'+30% crate output'],
+['eco_bank','economy','Central Reserve',{research:380},['eco_trade1'],{prod_credits:0.25},'+25% credit income'],
+['eco_logistics','economy','Continental Rail',{research:460},['eco_housing','eco_crates'],{prodAll:0.10},'+10% ALL production'],
+['eco_imperium','economy','Imperial Economy',{research:720,credits:500},['eco_bank','eco_logistics'],{prodAll:0.15},'+15% ALL production'],
+// -- fleet (9)
+['flt_yards','fleet','Orbital Yards',{research:100},[],{shipSpeed:0.10},'-10% ship build time'],
+['flt_logistics','fleet','Fleet Logistics',{research:160},['flt_yards'],{unlock:'miner2'},'Unlocks Atlas Hauler'],
+['flt_fighters2','fleet','Interceptor Frames',{research:180},['flt_yards'],{unlock:'fighter2'},'Unlocks Hornet fighters'],
+['flt_cruisers','fleet','Cruiser Hulls',{research:260},['flt_fighters2'],{unlock:'cruiser1'},'Unlocks Saber Cruisers'],
+['flt_carriers','fleet','Carrier Doctrine',{research:320},['flt_logistics'],{unlock:'carrier1'},'Unlocks Anvil Carriers'],
+['flt_fighters3','fleet','Reaper Program',{research:380},['flt_cruisers'],{unlock:'fighter3',fleetAtk:0.05},'Unlocks Reapers; +5% fleet attack'],
+['flt_cruisers2','fleet','Heavy Keels',{research:480},['flt_cruisers'],{unlock:'cruiser2'},'Unlocks Falchion cruisers'],
+['flt_carriers2','fleet','Bastion Refits',{research:560},['flt_carriers'],{unlock:'carrier2',fleetDef:0.08},'Unlocks Bastion Carriers; +8% fleet HP'],
+['flt_dread','fleet','Dreadnaught Initiative',{research:900,excellorant:25},['flt_cruisers2','flt_carriers2'],{unlock:'dread1'},'Unlocks Warlord dreadnaughts'],
+// -- planetary (9)
+['pln_survey','planetary','Stellar Survey',{research:80},[],{travelSpeed:0.10},'-10% star map travel time'],
+['pln_colony','planetary','Colonization Doctrine',{research:300,credits:200},['pln_survey'],{colonization:true},'GATES founding new colonies'],
+['pln_supply','planetary','Supply Corps',{research:260},['pln_survey'],{supplyCut:0.25},'-25% invasion supply drain'],
+['pln_drop','planetary','Drop Pods',{research:340},['pln_colony'],{invasionAtk:0.10},'+10% attack during invasions'],
+['pln_admin','planetary','Colonial Charter',{research:420},['pln_colony'],{colonyCostMult:-0.10,prod_credits:0.10},'-10% colony cost; +10% credits'],
+['pln_garrison','planetary','Garrison Doctrine',{research:480},['pln_drop'],{combatDef:0.10},'+10% ground defense'],
+['pln_xenoharvest','planetary','Xeno Harvesting',{research:560},['pln_admin'],{prod_food:0.15,prod_excellorant:0.15},'+15% food & excellorant'],
+['pln_network','planetary','Imperium Network',{research:700},['pln_admin','pln_garrison'],{prodAll:0.10},'+10% ALL production'],
+['pln_hegemony','planetary','Hegemony',{research:1200,excellorant:50},['pln_network'],{prodAll:0.20,combatAtk:0.10},'+20% production, +10% attack'],
+];
+// late fleet items to reach 16 ship variants / 54 research
+_R.push(
+['flt_fighters4','fleet','Spectre Veil',{research:760,excellorant:15},['flt_fighters3'],{unlock:'fighter4'},'Unlocks Spectre fighters'],
+['flt_cruisers3','fleet','Claymore Works',{research:720},['flt_cruisers2'],{unlock:'cruiser3'},'Unlocks Claymore cruisers'],
+['flt_cruisers4','fleet','Zweihander Works',{research:1000,excellorant:20},['flt_cruisers3'],{unlock:'cruiser4'},'Unlocks Zweihander cruisers'],
+['flt_carriers3','fleet','Citadel Refits',{research:980,excellorant:18},['flt_carriers2'],{unlock:'carrier3'},'Unlocks Citadel Carriers'],
+['flt_dread2','fleet','Tyrant Pattern',{research:1400,excellorant:45},['flt_dread'],{unlock:'dread2',fleetAtk:0.08},'Unlocks Tyrants; +8% fleet attack'],
+['flt_dread3','fleet','Sovereign Pattern',{research:2000,excellorant:80},['flt_dread2'],{unlock:'dread3',fleetDef:0.10},'Unlocks Sovereigns; +10% fleet HP'],
+);
+const RESEARCH_V2 = {};
+const RESEARCH_TREE = _R.map(([id,branch,name,cost,prereqs,effects,desc])=>{
+  const o = {id,branch,name,cost,prereqs,effects,desc,time:Math.max(8,Math.round((cost.research||0)/6))};
+  RESEARCH_V2[id]=o; return o;
+});
+const RESEARCH_BRANCHES = ['military','engineering','science','economy','fleet','planetary'];
+/* ============================================================
+   STATE / SAVE / LOAD
+   ============================================================ */
+let state = null;
+let selectedBuildType = null;
+let currentContinentRef = null;   // {sysIdx, contIdx}
+let currentBuildingRef = null;
+let battle = null, fleetBattle = null;
+let _rafId = null;
+
+const SYSTEM_NAMES = ['Haven Prime','Kessler’s Drift','Vorn Reach','Ashfall','Tannhauser Gate'];
+const CONT_NAMES = ['Northreach','Ironveld','Duskmark','Greyfen','Sunder Coast','Hollow Steppe','Rust Basin'];
+
+function freshContinent(name, conquered, threat){
+  return {
+    name, conquered: !!conquered,
+    threat: threat||0,                         // 0=safe, 1..3 alien threat
+    aliens: threat ? Math.round(8*Math.pow(2.2,threat-1)) : 0,
+    alienStr: threat ? 5*threat : 0,
+    posture: threat>=3?'FORTIFIED':threat===2?'GUARDED':'CONTESTED',
+    buildings: [],                              // {id,type,level,x,y,buildEnd?,upgEnd?}
+    nextBldId: 1,
+  };
+}
+function freshSystem(idx){
+  const home = idx===0;
+  const sys = {
+    id:idx, name:SYSTEM_NAMES[idx], pos:{x:[12,34,58,78,92][idx], y:[60,22,70,30,55][idx]},
+    status: home?'home':'hostile',
+    garrison: home?null:genGarrison(idx),
+    continents: [], res:null,
+  };
+  if(home){
+    sys.continents = [
+      freshContinent(CONT_NAMES[0], true, 0),
+      freshContinent(CONT_NAMES[1], false, 1),
+      freshContinent(CONT_NAMES[2], false, 2),
+      freshContinent(CONT_NAMES[3], false, 2),
+      freshContinent(CONT_NAMES[4], false, 3),
+    ];
+  }
+  return sys;
+}
+function genGarrison(idx){
+  const scale = 1+idx*0.8;
+  return [
+    {cls:'fighter', name:'Hostile Wing', count:Math.round(4*scale), str:10, hp:40, maxHp:40},
+    {cls:'cruiser', name:'Hostile Cruiser', count:Math.round(1+idx*0.7), str:30, hp:180, maxHp:180},
+    ...(idx>=3?[{cls:'dreadnaught', name:'Hostile Dread', count:1, str:120, hp:900, maxHp:900}]:[]),
+  ];
+}
+
+function freshState(faction){
+  const s = {
+    ver:1, faction: faction||'neutral',
+    res:{metal:300, food:200, pop:20, research:0, excellorant:0, energy:80, credits:120, commodityCrates:0},
+    researchV2: new Set(),
+    researchQueue: null,                 // {id, end}
+    troops: Object.fromEntries(Object.keys(TROOP_DEFS).map(k=>[k,0])),
+    trainQueue: [],                      // {unit, end}
+    fleet: Object.fromEntries(Object.keys(SHIP_DEFS).map(k=>[k,0])),
+    shipQueue: [],                       // {ship, end}
+    systems: [0,1,2,3,4].map(freshSystem),
+    missions: [],                        // {id, fromSys, toSys, ships{}, cargo{}, departAt, arriveAt, type, returning}
+    nextMissionId: 1,
+    lastTick: Date.now(), lastSeen: Date.now(),
+    devMode:false, stats:{battlesWon:0, worldsColonized:0},
+  };
+  s.troops.inf1 = 6;
+  // seed home continent 0
+  const c0 = s.systems[0].continents[0];
+  placeSeed(c0,'colonyCenter',6,5); placeSeed(c0,'metalMine',5,2);
+  placeSeed(c0,'hydroFarm',6,2); placeSeed(c0,'powerPlant',7,2); placeSeed(c0,'barracks',10,5);
+  return s;
+}
+function placeSeed(cont, type, x, y){
+  cont.buildings.push({id:cont.nextBldId++, type, level:1, x, y});
+}
+
+function serializeState(){
+  const cp = JSON.parse(JSON.stringify(state, (k,v)=> v instanceof Set ? {__set:[...v]} : v));
+  return JSON.stringify(cp);
+}
+function deserializeState(json){
+  const raw = JSON.parse(json, (k,v)=> (v && v.__set) ? new Set(v.__set) : v);
+  // graceful defaults for old saves
+  raw.faction = raw.faction || 'neutral';
+  if(!(raw.researchV2 instanceof Set)) raw.researchV2 = new Set(Array.isArray(raw.researchV2)?raw.researchV2:[]);
+  raw.res = Object.assign({metal:0,food:0,pop:0,research:0,excellorant:0,energy:0,credits:0,commodityCrates:0}, raw.res||{});
+  raw.fleet = Object.assign(Object.fromEntries(Object.keys(SHIP_DEFS).map(k=>[k,0])), raw.fleet||{});
+  raw.troops = Object.assign(Object.fromEntries(Object.keys(TROOP_DEFS).map(k=>[k,0])), raw.troops||{});
+  raw.missions = raw.missions||[]; raw.trainQueue = raw.trainQueue||[]; raw.shipQueue = raw.shipQueue||[];
+  raw.stats = raw.stats||{battlesWon:0, worldsColonized:0};
+  if(!raw.systems || !raw.systems.length){ raw.systems = [0,1,2,3,4].map(freshSystem); }
+  raw.systems.forEach((sys,i)=>{
+    if(sys.status==='colonized' && !sys.res) sys.res = {metal:0,food:0,pop:0,research:0,excellorant:0,energy:0,credits:0,commodityCrates:0};
+    (sys.continents||[]).forEach(c=>{ c.buildings=c.buildings||[]; c.nextBldId=c.nextBldId||1; });
+  });
+  return raw;
+}
+function saveGame(){ if(!state) return;
+  state.lastSeen = Date.now();
+  try{ localStorage.setItem(SAVE_KEY, serializeState()); }catch(e){ console.warn('save failed', e); }
+}
+function loadGame(){
+  try{ const j = localStorage.getItem(SAVE_KEY); return j ? deserializeState(j) : null; }
+  catch(e){ console.warn('load failed', e); return null; }
+}
+
+/* ============================================================
+   MODIFIERS / DERIVED VALUES
+   ============================================================ */
+function fac(){ return FACTION_DEFS[state.faction] || FACTION_DEFS.neutral; }
+function hasRes(id){ return state.researchV2.has(id); }
+function researchEffectSum(key){
+  let t = 0;
+  state.researchV2.forEach(id=>{ const e = RESEARCH_V2[id]?.effects; if(e && e[key]) t += e[key]; });
+  return t;
+}
+function prodMult(resKey){
+  return fac().prodMult * (1 + researchEffectSum('prodAll') + researchEffectSum('prod_'+resKey));
+}
+function combatAtkMult(invasion){
+  return fac().combatMult * (1 + researchEffectSum('combatAtk') + (invasion?researchEffectSum('invasionAtk'):0));
+}
+function combatDefMult(){ return fac().combatMult * (1 + researchEffectSum('combatDef')); }
+function fleetAtkMult(){ return fac().combatMult * (1 + researchEffectSum('fleetAtk')); }
+function fleetHpMult(){ return 1 + researchEffectSum('fleetDef'); }
+function buildTimeMult(){ return Math.max(0.4, 1 - researchEffectSum('buildSpeed')); }
+function shipTimeMult(){ return Math.max(0.4, 1 - researchEffectSum('shipSpeed')); }
+function travelTimeMult(){ return Math.max(0.5, 1 - researchEffectSum('travelSpeed')); }
+function supplyMult(){ return Math.max(0.25, 1 - researchEffectSum('supplyCut')); }
+
+function getActiveContinents(sysIdx){
+  const sys = state.systems[sysIdx];
+  return sys ? sys.continents : [];
+}
+function resPoolFor(sysIdx){
+  return sysIdx===0 ? state.res : (state.systems[sysIdx].res || state.res);
+}
+function storageCap(sysIdx){
+  let cap = 1500;
+  getActiveContinents(sysIdx).forEach(c=>{ if(!c.conquered) return;
+    c.buildings.forEach(b=>{ const d=BUILDING_DEFS[b.type]; if(d.storage && !b.buildEnd) cap += d.storage*b.level; });
+  });
+  return Math.round(cap * (1 + researchEffectSum('storageMult')));
+}
+function troopCount(){ return Object.values(state.troops).reduce((a,b)=>a+b,0); }
+function barracksMaxLevel(){
+  let lv = 0;
+  getActiveContinents(0).forEach(c=>{ if(!c.conquered) return;
+    c.buildings.forEach(b=>{ if(b.type==='barracks' && !b.buildEnd) lv = Math.max(lv,b.level); });
+  });
+  return lv;
+}
+function hasBuilding(type, sysIdx){
+  return getActiveContinents(sysIdx??0).some(c=> c.conquered && c.buildings.some(b=>b.type===type && !b.buildEnd));
+}
+function continentDefense(cont, sysIdx){
+  let def = 0;
+  cont.buildings.forEach(b=>{ const d=BUILDING_DEFS[b.type]; if(d.def && !b.buildEnd) def += d.def*b.level; });
+  if(sysIdx!==0) def *= (OFFWORLD_DEF_MULT[cont.posture]||1);   // offWorldDefenseMult hook
+  return def;
+}
+function buildingCost(type, level){
+  const out = {};
+  for(const [k,v] of Object.entries(BUILDING_DEFS[type].cost)) out[k] = Math.round(v*Math.pow(COST_CURVE, level-1));
+  return out;
+}
+function canAfford(pool, cost){ return Object.entries(cost).every(([k,v])=> (pool[k]||0) >= v); }
+function payCost(pool, cost){ for(const [k,v] of Object.entries(cost)) pool[k] = (pool[k]||0) - v; }
+function costStr(cost){ return Object.entries(cost).map(([k,v])=>`${fmt(v)} ${RES_LABEL[k]||k}`).join(', ')||'free'; }
+function fmt(n){ if(n>=1e6) return (n/1e6).toFixed(1)+'M'; if(n>=10000) return (n/1000).toFixed(1)+'k'; return Math.floor(n).toString(); }
+function fmtTime(s){ s=Math.max(0,Math.ceil(s)); const h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=s%60;
+  return h?`${h}h${m}m`:m?`${m}m${sec}s`:`${sec}s`; }
+
+/* ============================================================
+   PRODUCTION TICK
+   ============================================================ */
+function productionRates(sysIdx){
+  const rates = Object.fromEntries(RES_KEYS.map(k=>[k,0]));
+  getActiveContinents(sysIdx).forEach(c=>{ if(!c.conquered) return;
+    c.buildings.forEach(b=>{
+      if(b.buildEnd) return; // under construction
+      const d = BUILDING_DEFS[b.type];
+      for(const [k,v] of Object.entries(d.prod||{})) rates[k] += v*b.level;
+    });
+  });
+  for(const k of RES_KEYS) rates[k] *= prodMult(k);
+  if(sysIdx===0){ // troop upkeep at home
+    const cut = Math.min(0.25, barracksMaxLevel()*BARRACKS_UPKEEP_CUT);
+    rates.food -= troopCount()*TROOP_UPKEEP_FOOD*(1-cut);
+  }
+  return rates;
+}
+let supplyStrained = false;
+function doTick(now){
+  now = now || Date.now();
+  // -- per-system production
+  state.systems.forEach((sys,si)=>{
+    if(si!==0 && sys.status!=='colonized' && sys.status!=='invading') return;
+    const pool = resPoolFor(si);
+    if(!pool) return;
+    if(si!==0 && sys.status==='invading') return; // colonies only produce once colonized
+    const rates = productionRates(si);
+    const cap = storageCap(si);
+    for(const k of RES_KEYS){
+      pool[k] = Math.max(0, Math.min(cap, (pool[k]||0) + rates[k]));
+    }
+  });
+  // -- supply lines for active invasions
+  supplyStrained = false;
+  state.systems.forEach((sys,si)=>{
+    if(si===0 || sys.status!=='invading') return;
+    const unconq = sys.continents.filter(c=>!c.conquered).length;
+    if(!unconq) return;
+    const needF = unconq*SUPPLY_FOOD*supplyMult(), needM = unconq*SUPPLY_METAL*supplyMult();
+    if(state.res.food >= needF && state.res.metal >= needM){
+      state.res.food -= needF; state.res.metal -= needM;
+      sys.supplied = true;
+    } else { sys.supplied = false; supplyStrained = true; }
+  });
+  // -- queues
+  processQueues(now);
+  processMissions(now);
+  state.lastTick = now;
+}
+function processQueues(now){
+  // construction / upgrades
+  state.systems.forEach(sys=> (sys.continents||[]).forEach(c=> c.buildings.forEach(b=>{
+    if(b.buildEnd && now>=b.buildEnd){ delete b.buildEnd; toast(`${BUILDING_DEFS[b.type].name} online`); }
+    if(b.upgEnd && now>=b.upgEnd){ delete b.upgEnd; b.level++; toast(`${BUILDING_DEFS[b.type].name} -> L${b.level}`); }
+  })));
+  // research
+  if(state.researchQueue && now>=state.researchQueue.end){
+    const id = state.researchQueue.id;
+    state.researchV2.add(id); state.researchQueue=null;
+    toast(`RESEARCH COMPLETE: ${RESEARCH_V2[id].name}`);
+  }
+  // training
+  state.trainQueue = state.trainQueue.filter(q=>{
+    if(now>=q.end){ state.troops[q.unit]++; return false; } return true;
+  });
+  // ships
+  state.shipQueue = state.shipQueue.filter(q=>{
+    if(now>=q.end){ state.fleet[q.ship]++; toast(`${SHIP_DEFS[q.ship].name} launched`); return false; } return true;
+  });
+}
+
+/* offline progression -- capped at 8h, run as coarse ticks */
+function applyOfflineProgress(){
+  const now = Date.now();
+  let dt = now - (state.lastSeen || now);
+  if(dt < TICK_MS*2) return 0;
+  dt = Math.min(dt, OFFLINE_CAP_MS);
+  const ticks = Math.floor(dt/TICK_MS);
+  // batch resources (cheaper than looping thousands of ticks for rendering)
+  state.systems.forEach((sys,si)=>{
+    if(si!==0 && sys.status!=='colonized') return;
+    const pool = resPoolFor(si); if(!pool) return;
+    const rates = productionRates(si), cap = storageCap(si);
+    for(const k of RES_KEYS) pool[k] = Math.max(0, Math.min(cap, (pool[k]||0) + rates[k]*ticks));
+  });
+  processQueues(now); processMissions(now);
+  state.lastTick = now;
+  return dt;
+}
+/* ============================================================
+   UI CORE -- screens, topbar, toasts, modals
+   ============================================================ */
+const $ = id => document.getElementById(id);
+function el(tag, attrs, html){ const e=document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs||{})){ if(k==='onclick') e.onclick=v; else if(k==='cls') e.className=v; else e.setAttribute(k,v); }
+  if(html!=null) e.innerHTML=html; return e; }
+
+let currentScreen = 'title';
+function showScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const scr = $('screen-'+name); if(scr) scr.classList.add('active');
+  currentScreen = name;
+  if(_rafId && name!=='battle' && name!=='fleetbattle'){ cancelAnimationFrame(_rafId); _rafId=null; }
+  const inGame = !['title','faction'].includes(name);
+  document.body.classList.toggle('ingame', inGame);
+  if(!inGame) document.body.classList.remove('fac-legion','fac-consortium','fac-synthesis');
+  renderCurrentScreen();
+}
+function renderCurrentScreen(){
+  switch(currentScreen){
+    case 'home': renderHome(); break;
+    case 'continent': renderContinent(); break;
+    case 'building': renderBuildingDetail(); break;
+    case 'troops': renderTroops(); break;
+    case 'research': renderResearch(); break;
+    case 'starmap': renderStarMap(); break;
+    case 'fleet': renderFleet(); break;
+    case 'solar': renderSolar(); break;
+  }
+  if(state && !['title','faction'].includes(currentScreen)) renderTopbar();
+}
+
+function toast(msg, bad){
+  const t = el('div',{cls:'toast'+(bad?' bad':'')}, msg);
+  $('toasts').appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .4s'; setTimeout(()=>t.remove(),450); }, 3200);
+}
+let _modalCb = null;
+function openModal(title, bodyHtml, buttons){
+  $('modalTitle').textContent = title;
+  $('modalBody').innerHTML = bodyHtml;
+  const bb = $('modalBtns'); bb.innerHTML='';
+  (buttons||[{label:'Close'}]).forEach(b=>{
+    const btn = el('button',{cls:b.primary?'primary':''}, b.label);
+    btn.onclick = ()=>{ closeModal(); b.onClick && b.onClick(); };
+    bb.appendChild(btn);
+  });
+  $('modalOv').classList.add('open');
+}
+function closeModal(){ $('modalOv').classList.remove('open'); }
+function confirmModal(title, msg, onYes){
+  openModal(title, `<div>${msg}</div>`, [{label:'Cancel'},{label:'Confirm',primary:true,onClick:onYes}]);
+}
+
+/* -------- topbar / navbar (built once) -------- */
+function buildChrome(){
+  if(document.body.dataset.chrome) return;
+  document.body.dataset.chrome = '1';
+  // vertical resource HUD (top-left)
+  const hud = $('resHud');
+  const ABBR = {metal:'ME',food:'FD',pop:'PO',research:'RS',excellorant:'EX',energy:'EN',credits:'CR',commodityCrates:'CC'};
+  RES_KEYS.forEach(k=>{
+    const row = el('div',{cls:'rrow', id:'res-'+k});
+    row.innerHTML = `<span class="rname">${ABBR[k]}</span><span class="rval">0</span><span class="rside"><span class="resbar"><i></i></span><span class="rfull"></span></span>`;
+    row.title = RES_LABEL[k];
+    hud.appendChild(row);
+  });
+  // split nav pills: empire (left) / galaxy (right)
+  const navs = { navL: [['home','Command'],['troops','Troops'],['research','Research']],
+                 navR: [['solar','Solar System'],['fleet','Fleet'],['starmap','Star Map']] };
+  for(const [navId, items] of Object.entries(navs)){
+    const nav = $(navId);
+    items.forEach(([s,l])=>{ const b=el('button',{'data-nav':s},l); b.onclick=()=>showScreen(s); nav.appendChild(b); });
+  }
+  $('empireOrb').onclick = ()=> showScreen('home');
+  $('empireBtn').onclick = ()=> showScreen('home');
+}
+function renderTopbar(){
+  const f = fac();
+  const badge = $('facBadge'); badge.textContent = f.sym; badge.title = f.name;
+  $('facName').textContent = f.name;
+  $('empireOrb').textContent = f.sym;
+  document.body.className = 'ingame ' + f.cls;
+  const rates = productionRates(0), cap = storageCap(0);
+  RES_KEYS.forEach(k=>{
+    const box = $('res-'+k); if(!box) return;
+    const cur = state.res[k]||0, r = rates[k]||0;
+    const rv = box.querySelector('.rval');
+    rv.textContent = fmt(cur);
+    rv.style.color = r<0 ? 'var(--bad)' : (cur>=cap ? 'var(--warn)' : 'var(--good)');
+    const bar = box.querySelector('.resbar i');
+    const pct = Math.min(100, cur/cap*100);
+    bar.style.width = pct+'%'; bar.className = pct>=99?'full':'';
+    const fl = box.querySelector('.rfull');
+    if(r>0 && cur<cap) fl.textContent = fmtTime((cap-cur)/r*TICK_MS/1000);          // time to full
+    else if(r<0)        fl.textContent = cur>0 ? fmtTime(cur/(-r)*TICK_MS/1000) : 'EMPTY';
+    else                fl.textContent = cur>=cap ? 'FULL' : '';
+    fl.style.color = r<0 ? 'var(--bad)' : '';
+  });
+  // ticker: active operations summary
+  const builds = state.systems.reduce((a,s)=>a+(s.continents||[]).reduce((x,c)=>x+c.buildings.filter(b=>b.buildEnd||b.upgEnd).length,0),0);
+  const ops = [];
+  if(builds) ops.push(`CONSTRUCTION x${builds}`);
+  if(state.researchQueue) ops.push(`RESEARCH: ${RESEARCH_V2[state.researchQueue.id].name.toUpperCase()}`);
+  if(state.trainQueue.length) ops.push(`TRAINING x${state.trainQueue.length}`);
+  if(state.shipQueue.length) ops.push(`SHIPYARD x${state.shipQueue.length}`);
+  if(state.missions.length) ops.push(`FLEETS IN TRANSIT x${state.missions.length}`);
+  $('hudTicker').textContent = ops.length ? ops.join('  ·  ') : 'ALL SYSTEMS NOMINAL';
+  $('hudClock').textContent = new Date().toLocaleTimeString('en-GB');
+  document.querySelectorAll('.navcol button').forEach(b=> b.classList.toggle('active', b.dataset.nav===currentScreen));
+}
+
+/* ============================================================
+   TITLE / FACTION / NEW GAME
+   ============================================================ */
+function refreshTitle(){
+  const has = !!localStorage.getItem(SAVE_KEY);
+  $('btnContinue').disabled = !has;
+}
+function newCampaign(){
+  if(localStorage.getItem(SAVE_KEY)){
+    confirmModal('Overwrite Campaign','An existing campaign was found. Starting a new one will erase it. Proceed?', startFactionSelect);
+  } else startFactionSelect();
+}
+function startFactionSelect(){
+  const g = $('facGrid'); g.innerHTML='';
+  ['legion','consortium','synthesis'].forEach(fk=>{
+    const f = FACTION_DEFS[fk];
+    const card = el('div',{cls:'facCard'});
+    card.style.setProperty('--fc', f.color);
+    card.innerHTML = `<div class="sym">${f.sym}</div><h3>${f.name}</h3><div class="dim" style="font-size:11px">${f.blurb}</div><ul>${f.perks.map(p=>`<li>▸ ${p}</li>`).join('')}</ul>`;
+    card.onclick = ()=> confirmModal('Confirm Allegiance', `Swear to <b style="color:${f.color}">${f.name}</b>? This is permanent.`, ()=>{
+      state = freshState(fk); saveGame(); enterGame();
+      toast(`${f.sym} ${f.name} command initialized`);
+    });
+    g.appendChild(card);
+  });
+  showScreen('faction');
+}
+function continueCampaign(){
+  const s = loadGame(); if(!s){ toast('No save found', true); return; }
+  state = s;
+  const off = applyOfflineProgress();
+  enterGame();
+  if(off > TICK_MS*2){
+    const capped = off>=OFFLINE_CAP_MS;
+    openModal('Welcome back, Commander', `<div>Your empire kept working while you were gone.</div><div class="ok" style="margin-top:8px">+ ${fmtTime(off/1000)} of production applied${capped?' <span class="warn">(8h offline cap reached)</span>':''}</div>`);
+  }
+}
+function enterGame(){ buildChrome(); showScreen('home'); }
+
+/* ============================================================
+   HOME SCREEN
+   ============================================================ */
+function renderHome(){
+  const body = $('homeBody'); body.innerHTML='';
+  const f = fac();
+  const home = state.systems[0];
+  const head = el('div',{cls:'panel'});
+  head.innerHTML = `<h3>Command -- ${home.name}</h3><div class="row"><span style="color:${f.color};font-size:18px">${f.sym}</span><b>${f.name}</b><span class="tag">prod x${f.prodMult.toFixed(2)}</span><span class="tag">combat x${f.combatMult.toFixed(2)}</span><span class="tag">research x${f.researchMult.toFixed(2)}</span></div>${supplyStrained?'<div class="bad" style="margin-top:6px">⚠ SUPPLY LINES STRAINED -- invasion progress blocked</div>':''}`;
+  body.appendChild(head);
+
+  // continents
+  const cp = el('div',{cls:'panel'});
+  cp.innerHTML = `<h3>Continents -- ${home.name}</h3>`;
+  home.continents.forEach((c,ci)=>{
+    const r = el('div',{cls:'unitRow'});
+    const status = c.conquered
+      ? `<span class="ok">SECURED</span> · ${c.buildings.filter(b=>!b.buildEnd).length} structures${ci===0?' · <span class="tag">CAPITAL -- INVIOLABLE</span>':''}`
+      : `<span class="bad">${c.posture}</span> · ${c.aliens} alien hostiles · threat ${'▲'.repeat(c.threat)}`;
+    r.innerHTML = `<div class="grow"><b>${c.name}</b><div class="dim" style="font-size:11px">${status}</div></div>`;
+    const btn = el('button',{cls:'small'+(c.conquered?'':' danger')}, c.conquered?'Manage':'Invade');
+    btn.onclick = ()=> c.conquered ? openContinent(0,ci) : openInvasionPlanner(0,ci);
+    r.appendChild(btn);
+    cp.appendChild(r);
+  });
+  body.appendChild(cp);
+
+  // queues summary
+  const q = el('div',{cls:'panel'});
+  q.innerHTML = `<h3>Operations</h3>`;
+  const now = Date.now();
+  const items = [];
+  if(state.researchQueue) items.push(`🔬 ${RESEARCH_V2[state.researchQueue.id].name} -- ${fmtTime((state.researchQueue.end-now)/1000)}`);
+  state.trainQueue.slice(0,4).forEach(t=> items.push(`⚔ ${TROOP_DEFS[t.unit].name} -- ${fmtTime((t.end-now)/1000)}`));
+  state.shipQueue.slice(0,4).forEach(t=> items.push(`🚀 ${SHIP_DEFS[t.ship].name} -- ${fmtTime((t.end-now)/1000)}`));
+  state.missions.forEach(m=> items.push(missionLabel(m, now)));
+  q.innerHTML += items.length ? items.map(i=>`<div class="dim">${i}</div>`).join('') : '<div class="dim">No active operations. The frontier waits.</div>';
+  body.appendChild(q);
+}
+/* ============================================================
+   CONTINENT GRID -- roads, placement, drawers
+   ============================================================ */
+function isRoad(x,y){ return x%ROAD_EVERY===ROAD_EVERY-1 || y%ROAD_EVERY===ROAD_EVERY-1; }
+function cellOccupied(cont,x,y,ignoreId){
+  return cont.buildings.find(b=>{
+    if(ignoreId && b.id===ignoreId) return false;
+    const d=BUILDING_DEFS[b.type];
+    return x>=b.x && x<b.x+d.w && y>=b.y && y<b.y+d.h;
+  });
+}
+function canPlace(cont,type,x,y){
+  const d=BUILDING_DEFS[type];
+  if(x<0||y<0||x+d.w>GRID_W||y+d.h>GRID_H) return false;
+  for(let dx=0;dx<d.w;dx++)for(let dy=0;dy<d.h;dy++){
+    if(isRoad(x+dx,y+dy)) return false;
+    if(cellOccupied(cont,x+dx,y+dy)) return false;
+  }
+  if(d.unique && cont.buildings.some(b=>b.type===type)) return false;
+  return true;
+}
+function openContinent(sysIdx, contIdx){
+  currentContinentRef = {sysIdx, contIdx};
+  selectedBuildType = null;
+  showScreen('continent');
+}
+let _hoverCell = null;
+function renderContinent(){
+  if(!currentContinentRef) return;
+  const {sysIdx, contIdx} = currentContinentRef;
+  const sys = state.systems[sysIdx];
+  const cont = sys.continents[contIdx];
+  const pool = resPoolFor(sysIdx);
+  $('contHeader').innerHTML = `<div class="row"><button class="small" onclick="showScreen('${sysIdx===0?'home':'solar'}')">◂ Back</button><h3 style="border:none;margin:0;padding:0">${cont.name} -- ${sys.name}</h3><span class="tag">${cont.buildings.length} structures</span><span class="tag">def +${Math.round(continentDefense(cont,sysIdx))}</span>${sysIdx===0&&contIdx===0?'<span class="tag ok">CAPITAL -- cannot be attacked</span>':''}</div><div class="dim" style="font-size:11px;margin-top:4px">${selectedBuildType?`Placing: <b>${BUILDING_DEFS[selectedBuildType].name}</b> -- click an open block cell. Roads (dark bands) cannot be built on.`:'Select a structure below, or click a placed building to inspect it.'}</div>`;
+  drawContinentCanvas(cont);
+  renderPalette(cont, pool);
+}
+function drawContinentCanvas(cont){
+  const cv = $('contCanvas');
+  cv.width = GRID_W*CELL; cv.height = GRID_H*CELL;
+  const ctx = cv.getContext('2d');
+  // terrain
+  ctx.fillStyle = '#191d17'; ctx.fillRect(0,0,cv.width,cv.height);
+  for(let i=0;i<140;i++){ ctx.fillStyle = `rgba(${30+Math.random()*20|0},${34+Math.random()*16|0},28,.5)`;
+    ctx.fillRect(Math.random()*cv.width|0, Math.random()*cv.height|0, 3, 3); }
+  // roads + grid
+  for(let y=0;y<GRID_H;y++)for(let x=0;x<GRID_W;x++){
+    const px=x*CELL, py=y*CELL;
+    if(isRoad(x,y)){
+      ctx.fillStyle='#23262c'; ctx.fillRect(px,py,CELL,CELL);
+      ctx.fillStyle='#3a3e46';
+      if(x%ROAD_EVERY===ROAD_EVERY-1) for(let i=4;i<CELL;i+=10) ctx.fillRect(px+CELL/2-1, py+i, 2, 5);
+      if(y%ROAD_EVERY===ROAD_EVERY-1) for(let i=4;i<CELL;i+=10) ctx.fillRect(px+i, py+CELL/2-1, 5, 2);
+    } else {
+      ctx.strokeStyle='rgba(255,255,255,.04)'; ctx.strokeRect(px+.5,py+.5,CELL-1,CELL-1);
+    }
+  }
+  // buildings
+  cont.buildings.forEach(b=>{
+    const d=BUILDING_DEFS[b.type];
+    const px=b.x*CELL, py=b.y*CELL, w=d.w*CELL, h=d.h*CELL;
+    ctx.fillStyle='#101216'; ctx.fillRect(px+1,py+1,w-2,h-2);
+    (BUILDING_DRAWERS[b.type]||BUILDING_DRAWERS.metalMine)(ctx,px,py,w,h,b.level);
+    if(b.buildEnd||b.upgEnd){
+      ctx.fillStyle='rgba(10,12,16,.6)'; ctx.fillRect(px,py,w,h);
+      ctx.fillStyle='#c9a13b'; ctx.font='10px monospace'; ctx.textAlign='center';
+      ctx.fillText(b.buildEnd?'BUILDING':'UPGRADING', px+w/2, py+h/2);
+      const total = b.buildEnd? b.buildTotal : b.upgTotal, end = b.buildEnd||b.upgEnd;
+      const p = Math.max(0,Math.min(1, 1-(end-Date.now())/(total||1)));
+      ctx.fillStyle='#15171c'; ctx.fillRect(px+4,py+h-8,w-8,4);
+      ctx.fillStyle='#c9a13b'; ctx.fillRect(px+4,py+h-8,(w-8)*p,4);
+    } else {
+      ctx.fillStyle='#0d0f13'; ctx.fillRect(px+2,py+2,16,11);
+      ctx.fillStyle='#9aa2ad'; ctx.font='9px monospace'; ctx.textAlign='left';
+      ctx.fillText('L'+b.level, px+4, py+11);
+    }
+  });
+  // ghost placement
+  if(selectedBuildType && _hoverCell){
+    const d=BUILDING_DEFS[selectedBuildType];
+    const ok = canPlace(cont, selectedBuildType, _hoverCell.x, _hoverCell.y);
+    ctx.fillStyle = ok?'rgba(95,168,106,.3)':'rgba(181,74,63,.3)';
+    ctx.fillRect(_hoverCell.x*CELL,_hoverCell.y*CELL,d.w*CELL,d.h*CELL);
+    ctx.strokeStyle = ok?'#5fa86a':'#b54a3f';
+    ctx.strokeRect(_hoverCell.x*CELL+.5,_hoverCell.y*CELL+.5,d.w*CELL-1,d.h*CELL-1);
+  }
+}
+function paletteIcon(type, size){
+  const c = document.createElement('canvas'); c.width=size; c.height=size;
+  const ctx = c.getContext('2d');
+  const d = BUILDING_DEFS[type];
+  const s = Math.min(size/(d.w*18), size/(d.h*18));
+  (BUILDING_DRAWERS[type]||BUILDING_DRAWERS.metalMine)(ctx, (size-d.w*18*s)/2, (size-d.h*18*s)/2, d.w*18*s*2/2, d.h*18*s*2/2, 1);
+  return c;
+}
+function renderPalette(cont, pool){
+  const pal = $('buildPalette'); pal.innerHTML='';
+  for(const [catName, types] of Object.entries(BUILD_CATEGORIES)){
+    const sec = el('div',{cls:'palCat'});
+    sec.appendChild(el('div',{cls:'palCatHd'}, catName));
+    const grid = el('div',{cls:'palGrid'});
+    types.forEach(t=>{
+      const d = BUILDING_DEFS[t];
+      const cost = buildingCost(t,1);
+      const afford = canAfford(pool, cost);
+      const owned = cont.buildings.filter(b=>b.type===t).length;
+      const item = el('div',{cls:'palItem'+(selectedBuildType===t?' sel':'')+(afford?'':' cant'), title:`${d.desc}\n${costStr(cost)}`});
+      if(owned) item.appendChild(el('span',{cls:'cnt'},'x'+owned));
+      item.appendChild(paletteIcon(t, 34));
+      item.appendChild(el('div',{},d.name));
+      item.appendChild(el('div',{cls:'cost'},costStr(cost)));
+      item.onclick = ()=>{ selectedBuildType = selectedBuildType===t?null:t; renderContinent(); };
+      grid.appendChild(item);
+    });
+    sec.appendChild(grid);
+    pal.appendChild(sec);
+  }
+}
+function contCanvasCell(ev){
+  const cv = $('contCanvas'), r = cv.getBoundingClientRect();
+  const sx = cv.width/r.width, sy = cv.height/r.height;
+  return { x: Math.floor((ev.clientX-r.left)*sx/CELL), y: Math.floor((ev.clientY-r.top)*sy/CELL) };
+}
+function setupContinentInput(){
+  const cv = $('contCanvas');
+  cv.addEventListener('mousemove', ev=>{
+    if(currentScreen!=='continent'||!currentContinentRef) return;
+    _hoverCell = contCanvasCell(ev);
+    if(selectedBuildType) drawContinentCanvas(state.systems[currentContinentRef.sysIdx].continents[currentContinentRef.contIdx]);
+  });
+  cv.addEventListener('click', ev=>{
+    if(currentScreen!=='continent'||!currentContinentRef) return;
+    const {sysIdx, contIdx} = currentContinentRef;
+    const cont = state.systems[sysIdx].continents[contIdx];
+    const pool = resPoolFor(sysIdx);
+    const cell = contCanvasCell(ev);
+    if(selectedBuildType){
+      const t = selectedBuildType, cost = buildingCost(t,1);
+      if(!canPlace(cont,t,cell.x,cell.y)){ toast('Blocked: road, edge, or occupied cell', true); return; }
+      if(!canAfford(pool,cost)){ toast('Insufficient resources: '+costStr(cost), true); return; }
+      payCost(pool,cost);
+      const buildMs = BUILD_TIME_BASE*1000*buildTimeMult();
+      cont.buildings.push({id:cont.nextBldId++, type:t, level:1, x:cell.x, y:cell.y,
+        buildEnd: Date.now()+buildMs, buildTotal: buildMs});
+      toast(`${BUILDING_DEFS[t].name} construction started`);
+      selectedBuildType = null;
+      renderContinent(); renderTopbar();
+    } else {
+      const b = cellOccupied(cont, cell.x, cell.y);
+      if(b){ currentBuildingRef = {sysIdx, contIdx, bldId:b.id}; showScreen('building'); }
+    }
+  });
+}
+
+/* ============================================================
+   BUILDING DETAIL / UPGRADE
+   ============================================================ */
+function renderBuildingDetail(){
+  if(!currentBuildingRef) return;
+  const {sysIdx, contIdx, bldId} = currentBuildingRef;
+  const cont = state.systems[sysIdx].continents[contIdx];
+  const b = cont.buildings.find(x=>x.id===bldId);
+  const body = $('bldBody'); body.innerHTML='';
+  if(!b){ body.innerHTML='<div class="panel">Structure destroyed.</div>'; return; }
+  const d = BUILDING_DEFS[b.type];
+  const pool = resPoolFor(sysIdx);
+  const isCapitalCC = (sysIdx===0 && contIdx===0 && b.type==='colonyCenter');
+  const busy = !!(b.buildEnd||b.upgEnd);
+  const maxed = b.level >= d.maxLevel;
+  const cost = maxed?null:buildingCost(b.type, b.level+1);
+  const upMs = BUILD_TIME_BASE*1000*Math.pow(1.5,b.level)*buildTimeMult();
+
+  const card = el('div',{cls:'bldCard'});
+  let html = `<div class="row" style="margin-bottom:8px"><button class="small" onclick="showScreen('continent')">◂ Back</button><span class="grow"></span><span class="tag">${cont.name}</span></div><div class="bname">${d.name}</div><div class="blv">Lv. ${b.level}${maxed?' · MAX':''}</div>`;
+  card.innerHTML = html;
+
+  const iconWrap = el('div',{style:'display:flex;justify-content:center;margin-bottom:4px'});
+  iconWrap.appendChild(paletteIcon(b.type, 72));
+  card.appendChild(iconWrap);
+
+  // action buttons -- Improve / Tear Down
+  const btns = el('div',{cls:'bldBtns'});
+  const up = el('button',{cls:'primary'}, busy?(b.buildEnd?'Constructing...':'Improving...'):maxed?'Max Level':'Improve');
+  up.disabled = busy || maxed || !canAfford(pool,cost||{});
+  if(!busy && !maxed) up.onclick = ()=>{ payCost(pool,cost); b.upgEnd = Date.now()+upMs; b.upgTotal = upMs;
+    toast(`${d.name} -> Lv. ${b.level+1} underway`); renderBuildingDetail(); renderTopbar(); };
+  btns.appendChild(up);
+  if(!isCapitalCC){
+    const dm = el('button',{cls:'danger'},'Tear Down');
+    dm.onclick = ()=> confirmModal('Tear down '+d.name+'?','This structure will be permanently dismantled. No refund.',()=>{
+      cont.buildings = cont.buildings.filter(x=>x.id!==b.id);
+      toast(`${d.name} dismantled`); showScreen('continent');
+    });
+    btns.appendChild(dm);
+  }
+  card.appendChild(btns);
+
+  // upgrade cost columns
+  if(cost && !busy){
+    const entries = Object.entries(cost).filter(([,v])=>v>0);
+    if(entries.length){
+      const cols = el('div',{cls:'costCols'});
+      entries.forEach(([k,v])=>{
+        const have = (pool[k]||0) >= v;
+        cols.innerHTML += `<div class="cc"><div class="l">${RES_LABEL[k]}</div><div class="v ${have?'ok':'bad'}">${fmt(v)}</div></div>`;
+      });
+      card.appendChild(cols);
+    }
+    card.appendChild(el('div',{cls:'specline'},`Time to complete: <b>${fmtTime(upMs/1000)}</b>`));
+    card.appendChild(el('div',{cls:'specline'},`Target level: <b>${b.level+1}</b>`));
+  }
+  if(busy){
+    const remain = ((b.buildEnd||b.upgEnd)-Date.now())/1000;
+    card.appendChild(el('div',{cls:'specline warn'},`${b.buildEnd?'Under construction':'Upgrading'} -- <b>${fmtTime(remain)}</b> remaining`));
+  }
+  body.appendChild(card);
+
+  // current output panel
+  const p = el('div',{cls:'bldCard', style:'margin-top:12px'});
+  const prodLines = Object.entries(d.prod||{}).map(([k,v])=>
+    `<div class="specline ok">+${(v*b.level*prodMult(k)).toFixed(1)} ${RES_LABEL[k]} / tick</div>`).join('');
+  p.innerHTML = `<div class="dim" style="font-size:11px;margin-bottom:6px">${d.desc}</div>${prodLines}${d.def?`<div class="specline ok">+${d.def*b.level} continent defense</div>`:''}${d.storage?`<div class="specline ok">+${fmt(d.storage*b.level)} storage capacity</div>`:''}`;
+  body.appendChild(p);
+}
+
+/* ============================================================
+   TROOPS
+   ============================================================ */
+function troopIcon(unitKey, size){
+  const d = TROOP_DEFS[unitKey];
+  const c = document.createElement('canvas'); c.width=size; c.height=size;
+  drawTroopGlyph(c.getContext('2d'), d.kind, d.tier, size/2, size/2, size*0.32, '#9aa2ad');
+  return c;
+}
+function drawTroopGlyph(ctx, kind, tier, cx, cy, r, color){
+  // tier visuals: T1 small plain, T2 +pip, T3 +ring & larger
+  const rr = r * (1 + (tier-1)*0.22);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  if(kind==='infantry'){ ctx.arc(cx,cy,rr,0,7); }
+  else if(kind==='tanks'){ ctx.rect(cx-rr,cy-rr,rr*2,rr*2); }
+  else { ctx.moveTo(cx,cy-rr); ctx.lineTo(cx+rr,cy+rr); ctx.lineTo(cx-rr,cy+rr); ctx.closePath(); }
+  ctx.globalAlpha=.25; ctx.fill(); ctx.globalAlpha=1; ctx.stroke();
+  if(tier>=2){ ctx.beginPath(); ctx.arc(cx,cy,1.8,0,7); ctx.fill(); }
+  if(tier>=3){ ctx.beginPath(); ctx.arc(cx,cy,rr+3,0,7); ctx.stroke(); }
+}
+function troopAvailable(key){
+  const d = TROOP_DEFS[key];
+  if(d.reqResearch && !hasRes(d.reqResearch)) return {ok:false, why:'Requires research: '+RESEARCH_V2[d.reqResearch].name};
+  if(d.reqBuilding && !hasBuilding(d.reqBuilding,0)) return {ok:false, why:'Requires building: '+BUILDING_DEFS[d.reqBuilding].name};
+  if(!hasBuilding('barracks',0)) return {ok:false, why:'Requires a Barracks'};
+  return {ok:true};
+}
+function renderTroops(){
+  const body = $('troopBody'); body.innerHTML='';
+  const cut = Math.min(0.25, barracksMaxLevel()*BARRACKS_UPKEEP_CUT);
+  const slots = Math.max(1, barracksMaxLevel());
+  const head = el('div',{cls:'panel'});
+  head.innerHTML = `<h3>Ground Forces</h3><div class="row"><span class="tag">${troopCount()} troops</span><span class="tag">upkeep ${(TROOP_UPKEEP_FOOD*(1-cut)).toFixed(2)} food/troop/tick (-${Math.round(cut*100)}% barracks)</span><span class="tag">${state.trainQueue.length}/${slots} training slots</span></div>`;
+  body.appendChild(head);
+  ['infantry','tanks','cavalry'].forEach(kind=>{
+    const p = el('div',{cls:'panel'});
+    p.innerHTML = `<h3>${kind}</h3>`;
+    Object.entries(TROOP_DEFS).filter(([k,d])=>d.kind===kind).forEach(([key,d])=>{
+      const av = troopAvailable(key);
+      const row = el('div',{cls:'unitRow'});
+      row.appendChild(troopIcon(key, 36));
+      row.appendChild(el('div',{cls:'grow'},`<b>${d.name}</b> <span class="tag">T${d.tier}</span><div class="dim" style="font-size:11px">str ${d.str} · hp ${d.hp} · ${costStr(d.cost)} · ${d.time}s</div>${av.ok?'':`<div class="bad" style="font-size:11px">${av.why}</div>`}`));
+      row.appendChild(el('div',{cls:'qty'},'x'+state.troops[key]));
+      [1,5].forEach(n=>{
+        const btn = el('button',{cls:'small'},'+'+n);
+        btn.disabled = !av.ok || state.trainQueue.length+n>slots*4 ||
+          !canAfford(state.res, scaleCost(d.cost,n));
+        btn.onclick = ()=> trainTroops(key,n);
+        row.appendChild(btn);
+      });
+      p.appendChild(row);
+    });
+    body.appendChild(p);
+  });
+  if(state.trainQueue.length){
+    const q = el('div',{cls:'panel'});
+    q.innerHTML = `<h3>Training Queue</h3>` + state.trainQueue.map(t=>
+      `<div class="dim">⚔ ${TROOP_DEFS[t.unit].name} -- ${fmtTime((t.end-Date.now())/1000)}</div>`).join('');
+    body.appendChild(q);
+  }
+}
+function scaleCost(cost,n){ const o={}; for(const [k,v] of Object.entries(cost)) o[k]=v*n; return o; }
+function trainTroops(key,n){
+  const d = TROOP_DEFS[key];
+  const cost = scaleCost(d.cost,n);
+  if(!canAfford(state.res,cost)){ toast('Insufficient resources', true); return; }
+  payCost(state.res,cost);
+  let base = state.trainQueue.length ? state.trainQueue[state.trainQueue.length-1].end : Date.now();
+  for(let i=0;i<n;i++){ base += d.time*1000; state.trainQueue.push({unit:key, end:base}); }
+  toast(`Training ${n}x ${d.name}`);
+  renderTroops(); renderTopbar();
+}
+/* ============================================================
+   RESEARCH SCREEN
+   ============================================================ */
+let researchTab = 'military';
+function researchAvailable(item){
+  if(state.researchV2.has(item.id)) return {ok:false, why:'done'};
+  const missing = item.prereqs.filter(p=>!state.researchV2.has(p));
+  if(missing.length) return {ok:false, why:'Requires: '+missing.map(m=>RESEARCH_V2[m].name).join(', ')};
+  return {ok:true};
+}
+function renderResearch(){
+  const body = $('resBody'); body.innerHTML='';
+  const head = el('div',{cls:'panel'});
+  const rq = state.researchQueue;
+  head.innerHTML = `<h3>Research Division</h3><div class="row"><span class="tag">research mult x${(fac().researchMult*(1+researchEffectSum('prod_research'))).toFixed(2)}</span><span class="tag">${state.researchV2.size}/${RESEARCH_TREE.length} completed</span></div>${rq?`<div class="warn" style="margin-top:6px">In progress: ${RESEARCH_V2[rq.id].name} -- ${fmtTime((rq.end-Date.now())/1000)}</div>`:''}`;
+  body.appendChild(head);
+  const tabs = el('div',{cls:'tabs'});
+  RESEARCH_BRANCHES.forEach(br=>{
+    const b = el('button',{cls:researchTab===br?'active':''}, br);
+    b.onclick=()=>{ researchTab=br; renderResearch(); };
+    tabs.appendChild(b);
+  });
+  body.appendChild(tabs);
+  RESEARCH_TREE.filter(r=>r.branch===researchTab).forEach(item=>{
+    const done = state.researchV2.has(item.id);
+    const av = researchAvailable(item);
+    const inProg = rq && rq.id===item.id;
+    const row = el('div',{cls:'resItem'+(done?' done':av.ok?'':' locked')});
+    const time = Math.round(item.time / fac().researchMult);
+    row.innerHTML = `<div class="grow"><span class="nm">${item.name}</span>${item.effects.colonization?'<span class="tag warn">GATES COLONIZATION</span>':''}<div class="fx">${item.desc}</div><div class="dim" style="font-size:11px">${costStr(item.cost)} · ${fmtTime(time)}${item.prereqs.length?` · after ${item.prereqs.map(p=>RESEARCH_V2[p].name).join(' + ')}`:''}</div>${!done&&!av.ok&&av.why!=='done'?`<div class="bad" style="font-size:11px">${av.why}</div>`:''}</div>`;
+    if(done) row.appendChild(el('span',{cls:'ok'},'✓ DONE'));
+    else if(inProg) row.appendChild(el('span',{cls:'warn'},'...'));
+    else {
+      const btn = el('button',{cls:'small primary'},'Research');
+      btn.disabled = !av.ok || !!rq || !canAfford(state.res, item.cost);
+      btn.onclick = ()=>{
+        payCost(state.res, item.cost);
+        state.researchQueue = {id:item.id, end: Date.now()+time*1000};
+        toast('Research started: '+item.name);
+        renderResearch(); renderTopbar();
+      };
+      row.appendChild(btn);
+    }
+    body.appendChild(row);
+  });
+}
+
+/* ============================================================
+   FLEET SCREEN
+   ============================================================ */
+function shipGlyph(ctx, cls, cx, cy, r, color, hpFrac){
+  ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=1.5;
+  ctx.beginPath();
+  if(cls==='miner'){ ctx.arc(cx,cy,r,0,7); }
+  else if(cls==='fighter'){ ctx.moveTo(cx,cy-r); ctx.lineTo(cx+r,cy+r); ctx.lineTo(cx-r,cy+r); ctx.closePath(); }
+  else if(cls==='carrier'){ for(let i=0;i<6;i++){ const a=Math.PI/3*i-Math.PI/6;
+    const px=cx+r*Math.cos(a), py=cy+r*Math.sin(a); i?ctx.lineTo(px,py):ctx.moveTo(px,py);} ctx.closePath(); }
+  else if(cls==='cruiser'){ ctx.moveTo(cx,cy-r); ctx.lineTo(cx+r,cy); ctx.lineTo(cx,cy+r); ctx.lineTo(cx-r,cy); ctx.closePath(); }
+  else { // dreadnaught = star
+    for(let i=0;i<10;i++){ const a=Math.PI/5*i-Math.PI/2, rr=i%2?r*0.45:r;
+      const px=cx+rr*Math.cos(a), py=cy+rr*Math.sin(a); i?ctx.lineTo(px,py):ctx.moveTo(px,py);} ctx.closePath();
+  }
+  ctx.globalAlpha=.25; ctx.fill(); ctx.globalAlpha=1; ctx.stroke();
+  if(hpFrac!=null){
+    ctx.fillStyle='#15171c'; ctx.fillRect(cx-r,cy+r+3,r*2,3);
+    ctx.fillStyle=hpFrac>0.5?'#5fa86a':hpFrac>0.25?'#c9a13b':'#b54a3f';
+    ctx.fillRect(cx-r,cy+r+3,r*2*Math.max(0,hpFrac),3);
+  }
+}
+function shipIcon(key,size){
+  const d=SHIP_DEFS[key];
+  const c=document.createElement('canvas'); c.width=size; c.height=size;
+  shipGlyph(c.getContext('2d'), d.cls, size/2, size/2-2, size*0.3, '#9aa2ad', null);
+  return c;
+}
+function shipAvailable(key){
+  const d=SHIP_DEFS[key];
+  if(!hasBuilding('spaceport',0)) return {ok:false, why:'Requires a Spaceport'};
+  if(d.reqResearch && !hasRes(d.reqResearch)) return {ok:false, why:'Requires research: '+RESEARCH_V2[d.reqResearch].name};
+  return {ok:true};
+}
+function renderFleet(){
+  const body = $('fleetBody'); body.innerHTML='';
+  const head = el('div',{cls:'panel'});
+  head.innerHTML = `<h3>Fleet Command</h3><div class="row"><span class="tag">${Object.values(state.fleet).reduce((a,b)=>a+b,0)} hulls</span><span class="tag">fleet atk x${fleetAtkMult().toFixed(2)}</span><span class="tag">cargo/miner: 200</span>${hasBuilding('spaceport',0)?'':'<span class="bad">No spaceport -- construction required</span>'}</div>`;
+  body.appendChild(head);
+  SHIP_CLASSES.forEach(cls=>{
+    const p = el('div',{cls:'panel'});
+    p.innerHTML = `<h3>${cls}</h3>`;
+    Object.entries(SHIP_DEFS).filter(([k,d])=>d.cls===cls).forEach(([key,d])=>{
+      const av = shipAvailable(key);
+      const row = el('div',{cls:'unitRow'});
+      row.appendChild(shipIcon(key,36));
+      row.appendChild(el('div',{cls:'grow'},`<b>${d.name}</b> <span class="tag">T${d.tier}</span><div class="dim" style="font-size:11px">str ${d.str} · hp ${d.hp} · cargo ${d.cargo} · ${costStr(d.cost)} · ${Math.round(d.time*shipTimeMult())}s</div>${av.ok?'':`<div class="bad" style="font-size:11px">${av.why}</div>`}`));
+      row.appendChild(el('div',{cls:'qty'},'x'+state.fleet[key]));
+      const btn = el('button',{cls:'small'},'Build');
+      btn.disabled = !av.ok || !canAfford(state.res,d.cost);
+      btn.onclick = ()=>{
+        payCost(state.res,d.cost);
+        const base = state.shipQueue.length ? state.shipQueue[state.shipQueue.length-1].end : Date.now();
+        state.shipQueue.push({ship:key, end: base + d.time*1000*shipTimeMult()});
+        toast(`${d.name} laid down`); renderFleet(); renderTopbar();
+      };
+      row.appendChild(btn);
+      p.appendChild(row);
+    });
+    body.appendChild(p);
+  });
+  if(state.shipQueue.length){
+    const q = el('div',{cls:'panel'});
+    q.innerHTML = `<h3>Shipyard Queue</h3>` + state.shipQueue.map(t=>
+      `<div class="dim">🚀 ${SHIP_DEFS[t.ship].name} -- ${fmtTime((t.end-Date.now())/1000)}</div>`).join('');
+    body.appendChild(q);
+  }
+}
+
+/* ============================================================
+   STAR MAP + MISSIONS + CARGO LOGISTICS
+   ============================================================ */
+const TRAVEL_SEC_PER_UNIT = 1.6;   // seconds per map unit of distance
+function sysDist(a,b){ const dx=a.pos.x-b.pos.x, dy=a.pos.y-b.pos.y; return Math.hypot(dx,dy); }
+function travelMs(fromIdx,toIdx){
+  return sysDist(state.systems[fromIdx], state.systems[toIdx]) * TRAVEL_SEC_PER_UNIT * 1000 * travelTimeMult();
+}
+function missionLabel(m, now){
+  const dest = state.systems[m.toSys].name;
+  const eta = fmtTime((m.arriveAt-now)/1000);
+  const cargoSum = Object.values(m.cargo||{}).reduce((a,b)=>a+b,0);
+  const cargoTxt = cargoSum?` · 🚚 ${fmt(cargoSum)} res -> ${dest}`:'';
+  return m.returning
+    ? `↩ Fleet returning from ${state.systems[m.toSys].name} -- ${eta}`
+    : `▸ ${m.type==='attack'?'STRIKE':'TRANSIT'} fleet -> ${dest} -- ${eta}${cargoTxt}`;
+}
+function renderStarMap(){
+  const body = $('starBody'); body.innerHTML='';
+  const p = el('div',{cls:'panel'});
+  p.innerHTML = `<h3>Star Map -- Sector Grid 0-100</h3><div class="dim" style="font-size:11px">Click a system to plan a mission. Travel time scales with distance.</div>`;
+  const cv = el('canvas',{id:'starCanvas'}); cv.width=720; cv.height=420;
+  p.appendChild(cv); body.appendChild(p);
+  drawStarMap(cv);
+  cv.onclick = ev=>{
+    const r = cv.getBoundingClientRect();
+    const mx=(ev.clientX-r.left)*(cv.width/r.width), my=(ev.clientY-r.top)*(cv.height/r.height);
+    state.systems.forEach((s,i)=>{
+      const px = s.pos.x/100*cv.width, py = s.pos.y/100*cv.height;
+      if(Math.hypot(mx-px,my-py)<26) openMissionPlanner(i);
+    });
+  };
+  if(state.missions.length){
+    const mp = el('div',{cls:'panel'});
+    mp.innerHTML = `<h3>Missions Underway</h3>` +
+      state.missions.map(m=>`<div class="dim">${missionLabel(m, Date.now())}</div>`).join('');
+    body.appendChild(mp);
+  }
+}
+function drawStarMap(cv){
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle='#0a0c11'; ctx.fillRect(0,0,cv.width,cv.height);
+  for(let i=0;i<120;i++){ ctx.fillStyle=`rgba(255,255,255,${Math.random()*.4})`;
+    ctx.fillRect(Math.random()*cv.width, Math.random()*cv.height, 1, 1); }
+  ctx.strokeStyle='rgba(106,112,121,.12)';
+  for(let i=10;i<100;i+=10){ ctx.beginPath(); ctx.moveTo(i/100*cv.width,0); ctx.lineTo(i/100*cv.width,cv.height); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,i/100*cv.height); ctx.lineTo(cv.width,i/100*cv.height); ctx.stroke(); }
+  const now = Date.now();
+  // mission tracks
+  state.missions.forEach(m=>{
+    const a = state.systems[m.returning?m.toSys:m.fromSys], b = state.systems[m.returning?m.fromSys:m.toSys];
+    const ax=a.pos.x/100*cv.width, ay=a.pos.y/100*cv.height, bx=b.pos.x/100*cv.width, by=b.pos.y/100*cv.height;
+    ctx.strokeStyle='rgba(196,112,62,.4)'; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx,by); ctx.stroke(); ctx.setLineDash([]);
+    const p = Math.min(1, Math.max(0,(now-m.departAt)/(m.arriveAt-m.departAt)));
+    ctx.fillStyle='#c4703e'; ctx.beginPath(); ctx.arc(ax+(bx-ax)*p, ay+(by-ay)*p, 4, 0, 7); ctx.fill();
+  });
+  state.systems.forEach((s,i)=>{
+    const px = s.pos.x/100*cv.width, py = s.pos.y/100*cv.height;
+    const col = s.status==='home'?'#9aa2ad': s.status==='colonized'?'#5fa86a': s.status==='invading'?'#c9a13b':'#b54a3f';
+    ctx.fillStyle=col; ctx.beginPath(); ctx.arc(px,py,9,0,7); ctx.fill();
+    ctx.strokeStyle=col; ctx.beginPath(); ctx.arc(px,py,15,0,7); ctx.stroke();
+    ctx.fillStyle='#c9ced6'; ctx.font='11px monospace'; ctx.textAlign='center';
+    ctx.fillText(s.name, px, py+30);
+    ctx.fillStyle=col; ctx.fillText(s.status.toUpperCase(), px, py+43);
+  });
+}
+function idleFleet(){
+  const inFlight = {};
+  state.missions.forEach(m=> Object.entries(m.ships).forEach(([k,v])=> inFlight[k]=(inFlight[k]||0)+v));
+  const idle = {};
+  for(const k of Object.keys(SHIP_DEFS)) idle[k] = state.fleet[k]-(inFlight[k]||0);
+  return idle;
+}
+function openMissionPlanner(toIdx){
+  if(toIdx===0){ toast('That is the homeworld.', true); return; }
+  const sys = state.systems[toIdx];
+  if(sys.status==='hostile'){
+    if(!colonizationUnlocked()){
+      openModal('COLONIZATION DOCTRINE REQUIRED', `<div class="warn">Strikes against new worlds are forbidden by High Command.</div><div class="dim" style="margin-top:6px">Research <b>Colonization Doctrine</b> (Research -> Planetary branch) to authorize expansion beyond ${state.systems[0].name}.</div>`);
+      return;
+    }
+    if(nonHostileSystems() >= MAX_SYSTEMS){
+      openModal('EMPIRE AT CAPACITY', `<div class="warn">Command infrastructure supports a maximum of ${MAX_SYSTEMS} worlds.</div>`);
+      return;
+    }
+  }
+  const idle = idleFleet();
+  const hasShips = Object.values(idle).some(v=>v>0);
+  if(!hasShips){ openModal('No Fleet Available','All hulls are deployed or none exist. Build ships at the Fleet screen.'); return; }
+  const friendly = sys.status==='colonized';
+  let html = `<div class="dim" style="margin-bottom:8px">${sys.name} -- ${sys.status.toUpperCase()} · travel ${fmtTime(travelMs(0,toIdx)/1000)}</div>`;
+  html += `<div style="margin-bottom:8px"><b>Assign ships:</b></div>`;
+  for(const [k,n] of Object.entries(idle)){ if(n<=0) continue;
+    const d = SHIP_DEFS[k];
+    html += `<div class="row" style="margin-bottom:4px"><span class="grow">${d.name} <span class="dim">(x${n}, cargo ${d.cargo})</span></span><input type="number" min="0" max="${n}" value="0" data-ship="${k}" style="width:60px;background:#15171c;color:#fff;border:1px solid #2a2e36;padding:3px"></div>`;
+  }
+  if(friendly){
+    html += `<div style="margin:10px 0 6px"><b>Cargo manifest</b> <span class="dim">(miners: 200/ea -- delivered to ${sys.name})</span></div>`;
+    for(const k of ['metal','food','energy','credits','excellorant','commodityCrates']){
+      html += `<div class="row" style="margin-bottom:4px"><span class="grow">${RES_LABEL[k]} <span class="dim">(have ${fmt(state.res[k]||0)})</span></span><input type="number" min="0" value="0" data-cargo="${k}" style="width:70px;background:#15171c;color:#fff;border:1px solid #2a2e36;padding:3px"></div>`;
+    }
+  } else {
+    html += `<div class="bad" style="margin-top:8px">Hostile destination -- cargo transfer unavailable. Strike mission only.</div>`;
+  }
+  openModal('Mission: '+sys.name, html, [
+    {label:'Cancel'},
+    {label: friendly?'Launch Transit':'Launch Strike', primary:true, onClick: ()=> launchMission(toIdx, friendly)}
+  ]);
+}
+function launchMission(toIdx, friendly){
+  const ships = {}; let any=false, cargoCap=0;
+  document.querySelectorAll('#modalBody input[data-ship]').forEach(inp=>{
+    const n = Math.max(0, Math.min(+inp.max, Math.floor(+inp.value||0)));
+    if(n>0){ ships[inp.dataset.ship]=n; any=true; cargoCap += SHIP_DEFS[inp.dataset.ship].cargo*n; }
+  });
+  if(!any){ toast('Assign at least one ship', true); return; }
+  const cargo = {};
+  if(friendly){
+    let total=0;
+    document.querySelectorAll('#modalBody input[data-cargo]').forEach(inp=>{
+      const n = Math.max(0, Math.floor(+inp.value||0));
+      if(n>0){ cargo[inp.dataset.cargo]=n; total+=n; }
+    });
+    if(total>cargoCap){ toast(`Cargo ${fmt(total)} exceeds capacity ${fmt(cargoCap)}`, true); return; }
+    if(!canAfford(state.res, cargo)){ toast('Insufficient resources for manifest', true); return; }
+    payCost(state.res, cargo);   // deduct on departure
+  }
+  const t = travelMs(0,toIdx);
+  state.missions.push({ id: state.nextMissionId++, fromSys:0, toSys:toIdx, ships, cargo,
+    departAt: Date.now(), arriveAt: Date.now()+t, type: friendly?'transit':'attack', returning:false });
+  const cargoSum = Object.values(cargo).reduce((a,b)=>a+b,0);
+  toast(`Fleet underway -> ${state.systems[toIdx].name}${cargoSum?` · 🚚 ${fmt(cargoSum)} res`:''}`);
+  closeModal(); renderCurrentScreen();
+}
+function processMissions(now){
+  const done = state.missions.filter(m=> now>=m.arriveAt);
+  done.forEach(m=>{
+    state.missions = state.missions.filter(x=>x.id!==m.id);
+    if(m.returning){ toast(`Fleet home from ${state.systems[m.toSys].name}`); return; }
+    const sys = state.systems[m.toSys];
+    // cargo delivery
+    const cargoSum = Object.values(m.cargo||{}).reduce((a,b)=>a+b,0);
+    if(cargoSum && sys.status==='colonized' && sys.res){
+      const cap = storageCap(m.toSys);
+      for(const [k,v] of Object.entries(m.cargo)) sys.res[k] = Math.min(cap, (sys.res[k]||0)+v);
+      toast(`🚚 ${fmt(cargoSum)} res delivered -> ${sys.name}`);
+    }
+    if(m.type==='attack' && sys.garrison && sys.garrison.length){
+      startFleetBattle(m, sys);
+      return; // fleet battle resolves the return trip
+    }
+    // nothing to fight -- return home
+    queueReturn(m, now);
+  });
+}
+function queueReturn(m, now){
+  const t = travelMs(m.toSys, m.fromSys);
+  state.missions.push({ id: state.nextMissionId++, fromSys:m.fromSys, toSys:m.toSys, ships:m.ships, cargo:{},
+    departAt: now||Date.now(), arriveAt: (now||Date.now())+t, type:'return', returning:true });
+}
+/* ============================================================
+   FLEET BATTLE -- animated round-by-round
+   ============================================================ */
+function startFleetBattle(mission, sys){
+  // expand player ships into HP-pool entries
+  const pShips = [];
+  Object.entries(mission.ships).forEach(([k,n])=>{
+    const d = SHIP_DEFS[k];
+    for(let i=0;i<n;i++) pShips.push({key:k, cls:d.cls, name:d.name, str:d.str*fleetAtkMult(),
+      hp:d.hp*fleetHpMult(), maxHp:d.hp*fleetHpMult(), dead:false, fade:1});
+  });
+  const eShips = [];
+  sys.garrison.forEach(g=>{ for(let i=0;i<g.count;i++)
+    eShips.push({key:g.cls, cls:g.cls, name:g.name, str:g.str, hp:g.hp, maxHp:g.maxHp, dead:false, fade:1}); });
+  fleetBattle = { mission, sysIdx: sys.id, p:pShips, e:eShips, round:0, over:false,
+    nextRoundAt: Date.now()+900, result:null };
+  $('fbLog').innerHTML='';
+  fbLog(`// ENGAGEMENT: ${sys.name} ORBIT //`, true);
+  fbLog(`${pShips.length} hulls vs ${eShips.length} hostiles`);
+  showScreen('fleetbattle');
+  _rafId = requestAnimationFrame(fleetBattleFrame);
+}
+function fbLog(msg, hl){ const d=el('div',{cls:hl?'hl':''},msg); $('fbLog').appendChild(d); $('fbLog').scrollTop=1e6; }
+function fleetRound(){
+  const fb = fleetBattle; fb.round++;
+  const alive = a=>a.filter(s=>!s.dead);
+  const pA = alive(fb.p), eA = alive(fb.e);
+  // total attack distributed across enemy HP pools, weakest/first-listed absorb first
+  const dealTo = (targets, dmg, who)=>{
+    let destroyed = 0;
+    for(const t of targets){ if(dmg<=0) break;
+      const take = Math.min(t.hp, dmg);
+      t.hp -= take; dmg -= take;
+      if(t.hp<=0){ t.dead=true; destroyed++; }
+    }
+    if(destroyed) fbLog(`Round ${fb.round}: ${who} destroyed ${destroyed} hull${destroyed>1?'s':''}`);
+  };
+  const pAtk = pA.reduce((a,s)=>a+s.str,0)*(0.85+Math.random()*0.3);
+  const eAtk = eA.reduce((a,s)=>a+s.str,0)*(0.85+Math.random()*0.3);
+  dealTo(eA.slice().sort((a,b)=>a.hp-b.hp), pAtk, 'our fleet');
+  dealTo(pA.slice().sort((a,b)=>a.hp-b.hp), eAtk, 'the garrison');
+  const pLeft = alive(fb.p).length, eLeft = alive(fb.e).length;
+  if(eLeft===0 || pLeft===0){
+    fb.over = true;
+    fb.result = (eLeft===0 && pLeft>0) ? 'victory' : 'defeat';   // mutual wipe = defeat
+    setTimeout(()=>resolveFleetBattle(), 1400);
+  } else fb.nextRoundAt = Date.now()+1100;
+}
+function resolveFleetBattle(){
+  const fb = fleetBattle; if(!fb) return;
+  const sys = state.systems[fb.sysIdx];
+  const survivors = {};
+  fb.p.filter(s=>!s.dead).forEach(s=> survivors[s.key]=(survivors[s.key]||0)+1);
+  // remove player losses from state.fleet
+  Object.entries(fb.mission.ships).forEach(([k,n])=>{
+    const lost = n - (survivors[k]||0);
+    state.fleet[k] = Math.max(0, state.fleet[k]-lost);
+  });
+  const eAliveByName = {};
+  fb.e.filter(s=>!s.dead).forEach(s=> eAliveByName[s.name]=(eAliveByName[s.name]||0)+1);
+  if(fb.result==='victory'){
+    sys.garrison = null;                 // orbit cleared
+    if(sys.status==='hostile') beginPlanetInvasionStage(sys);
+    state.stats.battlesWon++;
+    openModal('ORBIT SECURED', `<div class="ok">Hostile garrison at ${sys.name} destroyed.</div><div class="dim" style="margin-top:6px">Surface remains hostile. Ground invasions may now begin from the Solar System screen.</div>`);
+  } else {
+    // garrison weakened to whatever survived (possibly cleared on mutual wipe -- but mutual = defeat)
+    sys.garrison = sys.garrison.map(g=>({...g, count: eAliveByName[g.name]||0})).filter(g=>g.count>0);
+    if(!sys.garrison.length) sys.garrison = null;
+    openModal('FLEET LOST', `<div class="bad">Our force at ${sys.name} was destroyed.</div><div class="dim" style="margin-top:6px">${sys.garrison?'The garrison holds, weakened.':'The garrison was also annihilated -- the orbit is unguarded.'}</div>`);
+    if(!sys.garrison && sys.status==='hostile') beginPlanetInvasionStage(sys);
+  }
+  // survivors retreat to origin
+  const anySurv = Object.values(survivors).some(v=>v>0);
+  if(anySurv) queueReturn({...fb.mission, ships:survivors}, Date.now());
+  fleetBattle = null;
+  saveGame();
+  showScreen('starmap');
+}
+function fleetBattleFrame(){
+  if(!fleetBattle || currentScreen!=='fleetbattle'){ _rafId=null; return; }
+  const fb = fleetBattle;
+  if(!fb.over && Date.now()>=fb.nextRoundAt) fleetRound();
+  fb.p.concat(fb.e).forEach(s=>{ if(s.dead && s.fade>0) s.fade=Math.max(0,s.fade-0.03); });
+  drawFleetBattle();
+  _rafId = requestAnimationFrame(fleetBattleFrame);
+}
+function drawFleetBattle(){
+  const fb = fleetBattle, cv = $('fbCanvas');
+  cv.width=760; cv.height=400;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle='#0a0c11'; ctx.fillRect(0,0,cv.width,cv.height);
+  for(let i=0;i<80;i++){ ctx.fillStyle='rgba(255,255,255,.25)'; ctx.fillRect((i*97)%cv.width, (i*53)%cv.height, 1, 1); }
+  $('fbHeader').innerHTML = `<div class="row"><h3 style="border:none;margin:0;padding:0">Orbital Engagement -- Round ${fb.round}</h3><span class="tag ok">${fb.p.filter(s=>!s.dead).length} ours</span><span class="tag bad">${fb.e.filter(s=>!s.dead).length} hostile</span>${fb.over?`<span class="${fb.result==='victory'?'ok':'bad'}">// ${fb.result.toUpperCase()} //</span>`:''}</div>`;
+  const drawSide = (ships, xBase, color, dir)=>{
+    const perCol = 8;
+    ships.forEach((s,i)=>{
+      if(s.fade<=0) return;
+      const col = Math.floor(i/perCol), row = i%perCol;
+      const x = xBase + dir*col*52, y = 36 + row*44;
+      ctx.save(); ctx.globalAlpha = s.fade;
+      if(s.dead){ // explosion ring
+        ctx.strokeStyle='#c4703e'; ctx.beginPath(); ctx.arc(x,y,14*(1.6-s.fade),0,7); ctx.stroke();
+      }
+      shipGlyph(ctx, s.cls, x, y, s.cls==='dreadnaught'?15:s.cls==='carrier'?13:s.cls==='cruiser'?11:9,
+        s.dead?'#5a3a32':color, s.dead?null:s.hp/s.maxHp);
+      ctx.restore();
+    });
+  };
+  drawSide(fb.p, 70, fac().color==='#9aa2ad'?'#9aa2ad':fac().color, 1);
+  drawSide(fb.e, cv.width-70, '#b54a3f', -1);
+  ctx.strokeStyle='rgba(106,112,121,.2)'; ctx.setLineDash([6,6]);
+  ctx.beginPath(); ctx.moveTo(cv.width/2,10); ctx.lineTo(cv.width/2,cv.height-10); ctx.stroke(); ctx.setLineDash([]);
+}
+
+/* ============================================================
+   GROUND INVASION -- animated battlefield
+   ============================================================ */
+function openInvasionPlanner(sysIdx, contIdx){
+  const sys = state.systems[sysIdx];
+  const cont = sys.continents[contIdx];
+  if(sysIdx!==0 && sys.status==='invading' && sys.supplied===false){
+    openModal('SUPPLY LINES STRAINED', `<div class="bad">Home stockpiles cannot sustain the invasion of ${sys.name}.</div><div class="dim" style="margin-top:6px">Each unconquered continent drains ${SUPPLY_FOOD} food and ${SUPPLY_METAL} metal per tick from the homeworld. Restore production before pressing the attack.</div>`);
+    return;
+  }
+  const total = troopCount();
+  if(total===0){ openModal('No Ground Forces','Train troops at the Barracks before launching an invasion.'); return; }
+  const def = continentDefense(cont, sysIdx);
+  let html = `<div class="dim" style="margin-bottom:8px">${cont.name} -- ${cont.aliens} hostiles · alien str ${cont.alienStr}${def?` · fixed defenses +${Math.round(def)}`:''}${sysIdx!==0?` · <span class="warn">${cont.posture} (def x${(OFFWORLD_DEF_MULT[cont.posture]||1).toFixed(1)})</span>`:''}</div><div style="margin-bottom:6px"><b>Commit forces:</b></div>`;
+  Object.entries(TROOP_DEFS).forEach(([k,d])=>{
+    if(state.troops[k]<=0) return;
+    html += `<div class="row" style="margin-bottom:4px"><span class="grow">${d.name} <span class="dim">(x${state.troops[k]})</span></span><input type="number" min="0" max="${state.troops[k]}" value="${state.troops[k]}" data-troop="${k}" style="width:60px;background:#15171c;color:#fff;border:1px solid #2a2e36;padding:3px"></div>`;
+  });
+  openModal('Invade '+cont.name, html, [
+    {label:'Cancel'},
+    {label:'Begin Assault', primary:true, onClick: ()=>{
+      const commit = {}; let any=false;
+      document.querySelectorAll('#modalBody input[data-troop]').forEach(inp=>{
+        const n = Math.max(0, Math.min(+inp.max, Math.floor(+inp.value||0)));
+        if(n>0){ commit[inp.dataset.troop]=n; any=true; }
+      });
+      if(!any){ toast('Commit at least one unit', true); return; }
+      startGroundBattle(sysIdx, contIdx, commit);
+    }}
+  ]);
+}
+const BC_W = 760, BC_H = 420;
+function startGroundBattle(sysIdx, contIdx, commit){
+  const cont = state.systems[sysIdx].continents[contIdx];
+  const atkUnits = [], defUnits = [];
+  let n=0;
+  Object.entries(commit).forEach(([k,cnt])=>{
+    const d = TROOP_DEFS[k];
+    for(let i=0;i<cnt;i++){
+      atkUnits.push({ kind:d.kind, tier:d.tier, key:k, side:'atk',
+        x: 30+Math.random()*70, y: 30+(n++%12)*30+Math.random()*16,
+        hp:d.hp, maxHp:d.hp, atk:d.str*combatAtkMult(sysIdx!==0), def:1+d.tier*0.4,
+        cd:0, dead:false, fade:1, speed:0.5+(d.kind==='cavalry'?0.5:d.kind==='infantry'?0.15:0) });
+    }
+  });
+  const defMult = (sysIdx!==0 ? (OFFWORLD_DEF_MULT[cont.posture]||1) : 1);
+  const fixedDef = continentDefense(cont, sysIdx);
+  const perAlienBonus = cont.aliens ? fixedDef/cont.aliens*0.15 : 0;
+  for(let i=0;i<cont.aliens;i++){
+    defUnits.push({ kind:'alien', tier:1+Math.floor(cont.threat/2), side:'def',
+      x: BC_W-100+Math.random()*70, y: 30+(i%12)*30+Math.random()*16,
+      hp:18*cont.threat+12, maxHp:18*cont.threat+12,
+      atk:(cont.alienStr+perAlienBonus)*defMult/combatDefMult(), def:1*defMult,
+      cd:0, dead:false, fade:1, speed:0.45 });
+  }
+  // deduct committed troops now; survivors return after
+  Object.entries(commit).forEach(([k,cnt])=> state.troops[k]-=cnt);
+  battle = { sysIdx, contIdx, cont, commit, atk:atkUnits, def:defUnits,
+    over:false, result:null, lastBuildingRoll: Date.now(), startedAt: Date.now() };
+  $('battleLog').innerHTML='';
+  bLog(`// GROUND ASSAULT: ${cont.name.toUpperCase()} //`, true);
+  bLog(`${atkUnits.length} troops vs ${defUnits.length} alien hostiles`);
+  showScreen('battle');
+  _rafId = requestAnimationFrame(_battleFrame);
+}
+function bLog(msg, hl){ const d=el('div',{cls:hl?'hl':''},msg); $('battleLog').appendChild(d); $('battleLog').scrollTop=1e6; }
+let _lastBT = 0;
+function _battleFrame(ts){
+  if(!battle || currentScreen!=='battle'){ _rafId=null; return; }
+  const dt = Math.min(50, ts-(_lastBT||ts)); _lastBT = ts;
+  if(!battle.over) _battleTick(dt/16.7);
+  battle.atk.concat(battle.def).forEach(u=>{ if(u.dead && u.fade>0) u.fade=Math.max(0,u.fade-0.025); });
+  drawGroundBattle();
+  _rafId = requestAnimationFrame(_battleFrame);
+}
+function _battleTick(dtf){
+  const b = battle;
+  const alive = arr=>arr.filter(u=>!u.dead);
+  const seekAndFight = (units, foes)=>{
+    units.forEach(u=>{
+      if(u.dead) return;
+      let best=null, bd=1e9;
+      foes.forEach(f=>{ if(f.dead) return; const d=Math.hypot(f.x-u.x,f.y-u.y); if(d<bd){bd=d;best=f;} });
+      if(!best) return;
+      if(bd>26){ u.x += (best.x-u.x)/bd*u.speed*dtf; u.y += (best.y-u.y)/bd*u.speed*dtf; }
+      else {
+        u.cd -= dtf;
+        if(u.cd<=0){ u.cd = 38; // attack on cooldown
+          const dmg = u.atk / Math.max(0.5, best.def);   // dmg = atk/def
+          best.hp -= dmg;
+          if(best.hp<=0) best.dead=true;
+        }
+      }
+    });
+  };
+  seekAndFight(b.atk, b.def);
+  seekAndFight(b.def, b.atk);
+  // building destruction: every ~2s, 35% if attackers winning -- never on home continent 0
+  const isCapital = (b.sysIdx===0 && b.contIdx===0);
+  const playerIsAttacker = true; // player always assaults alien-held ground in this build
+  if(!isCapital && playerIsAttacker && Date.now()-b.lastBuildingRoll > 2000){
+    b.lastBuildingRoll = Date.now();
+    const aAlive = alive(b.atk), dAlive = alive(b.def);
+    const atkPower = aAlive.reduce((s,u)=>s+u.atk*u.hp/u.maxHp,0);
+    const defPower = dAlive.reduce((s,u)=>s+u.atk*u.hp/u.maxHp,0);
+    if(atkPower>defPower && b.cont.buildings.length && Math.random()<0.35){
+      const defs = b.cont.buildings.filter(x=>BUILDING_DEFS[x.type].def);
+      const pool = defs.length?defs:b.cont.buildings;
+      const victim = pool[Math.floor(Math.random()*pool.length)];
+      b.cont.buildings = b.cont.buildings.filter(x=>x.id!==victim.id);
+      b.fxBuilding = {x:victim.x, y:victim.y, type:victim.type, fade:1};
+      toast(`// ENEMY ${BUILDING_DEFS[victim.type].name.toUpperCase()} DESTROYED //`);
+      bLog(`Enemy ${BUILDING_DEFS[victim.type].name} destroyed`, true);
+    }
+  }
+  if(b.fxBuilding){ b.fxBuilding.fade-=0.012*dtf; if(b.fxBuilding.fade<=0) b.fxBuilding=null; }
+  const aLeft = alive(b.atk).length, dLeft = alive(b.def).length;
+  if(aLeft===0 || dLeft===0){
+    b.over = true;
+    b.result = (dLeft===0 && aLeft>0) ? 'victory' : 'defeat';   // simultaneous wipe = DEFEAT
+    setTimeout(resolveGroundBattle, 1500);
+  }
+}
+function resolveGroundBattle(){
+  const b = battle; if(!b) return;
+  // survivors home
+  const surv = {};
+  b.atk.filter(u=>!u.dead).forEach(u=> surv[u.key]=(surv[u.key]||0)+1);
+  Object.entries(surv).forEach(([k,n])=> state.troops[k]+=n);
+  const cont = b.cont, sys = state.systems[b.sysIdx];
+  if(b.result==='victory'){
+    cont.conquered = true; cont.aliens = 0; cont.threat = 0;
+    state.stats.battlesWon++;
+    let extra = '';
+    if(b.sysIdx!==0){
+      const remaining = sys.continents.filter(c=>!c.conquered).length;
+      if(remaining===0){
+        sys.status = 'colonized';
+        sys.res = sys.res || {metal:100,food:80,pop:10,research:0,excellorant:0,energy:40,credits:50,commodityCrates:0};
+        state.stats.worldsColonized++;
+        extra = `<div class="ok" style="margin-top:6px">ALL CONTINENTS SECURED -- ${sys.name} is now a colony with its own economy. Found buildings there from the Solar System screen.</div>`;
+      } else extra = `<div class="warn" style="margin-top:6px">${remaining} continent(s) remain hostile. Supply drain continues.</div>`;
+    }
+    openModal('CONTINENT SECURED', `<div class="ok">${cont.name} has fallen to your forces.</div><div class="dim" style="margin-top:6px">Survivors returned: ${Object.entries(surv).map(([k,n])=>`${n}x ${TROOP_DEFS[k].name}`).join(', ')||'none'}</div>${extra}`);
+  } else {
+    const partial = Math.random()<0.5 && cont.aliens>2 ? Math.ceil(b.def.filter(u=>u.dead).length/2) : 0;
+    cont.aliens = Math.max(1, b.def.filter(u=>!u.dead).length + (partial?0:0));
+    openModal('ASSAULT REPELLED', `<div class="bad">The assault on ${cont.name} failed.</div><div class="dim" style="margin-top:6px">Hostiles remaining: ${cont.aliens}. Survivors returned: ${Object.entries(surv).map(([k,n])=>`${n}x ${TROOP_DEFS[k].name}`).join(', ')||'none'}</div>`);
+  }
+  battle = null;
+  saveGame();
+  showScreen(b.sysIdx===0?'home':'solar');
+}
+function drawGroundBattle(){
+  const b = battle, cv = $('battleCanvas');
+  cv.width=BC_W; cv.height=BC_H;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle='#14170f'; ctx.fillRect(0,0,BC_W,BC_H);
+  for(let i=0;i<90;i++){ ctx.fillStyle='rgba(60,66,44,.3)'; ctx.fillRect((i*131)%BC_W,(i*71)%BC_H,3,2); }
+  // defender's actual placed buildings, scaled into right half
+  const sc = 0.55;
+  b.cont.buildings.forEach(bd=>{
+    const d = BUILDING_DEFS[bd.type];
+    const px = BC_W*0.5 + bd.x*CELL*sc*0.9, py = 14 + bd.y*CELL*sc*0.72;
+    ctx.save(); ctx.globalAlpha=.85;
+    (BUILDING_DRAWERS[bd.type]||BUILDING_DRAWERS.metalMine)(ctx, px, py, d.w*CELL*sc, d.h*CELL*sc, bd.level);
+    ctx.restore();
+  });
+  if(b.fxBuilding){
+    const d = BUILDING_DEFS[b.fxBuilding.type];
+    const px = BC_W*0.5 + b.fxBuilding.x*CELL*sc*0.9, py = 14 + b.fxBuilding.y*CELL*sc*0.72;
+    ctx.save(); ctx.globalAlpha = b.fxBuilding.fade;
+    (BUILDING_DRAWERS[b.fxBuilding.type]||BUILDING_DRAWERS.metalMine)(ctx, px, py, d.w*CELL*sc, d.h*CELL*sc, 1);
+    ctx.fillStyle=`rgba(196,112,62,${b.fxBuilding.fade*0.5})`;
+    ctx.beginPath(); ctx.arc(px+d.w*CELL*sc/2, py+d.h*CELL*sc/2, 24*(1.4-b.fxBuilding.fade), 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  const facColor = fac().color;
+  b.atk.forEach(u=>{ if(u.fade<=0) return;
+    ctx.save(); ctx.globalAlpha=u.fade;
+    drawTroopGlyph(ctx, u.kind, u.tier, u.x, u.y, 6, u.dead?'#4a4f57':facColor);
+    if(!u.dead){ ctx.fillStyle='#15171c'; ctx.fillRect(u.x-7,u.y-13,14,2);
+      ctx.fillStyle='#5fa86a'; ctx.fillRect(u.x-7,u.y-13,14*u.hp/u.maxHp,2); }
+    ctx.restore();
+  });
+  b.def.forEach(u=>{ if(u.fade<=0) return;
+    ctx.save(); ctx.globalAlpha=u.fade;
+    // alien: spiked blob
+    ctx.strokeStyle = u.dead?'#4a3a36':'#b54a3f'; ctx.fillStyle = ctx.strokeStyle;
+    ctx.beginPath();
+    for(let i=0;i<8;i++){ const a=Math.PI/4*i, r=i%2?4:7;
+      const px=u.x+r*Math.cos(a), py=u.y+r*Math.sin(a); i?ctx.lineTo(px,py):ctx.moveTo(px,py); }
+    ctx.closePath(); ctx.globalAlpha=u.fade*.3; ctx.fill(); ctx.globalAlpha=u.fade; ctx.stroke();
+    if(!u.dead){ ctx.fillStyle='#15171c'; ctx.fillRect(u.x-7,u.y-13,14,2);
+      ctx.fillStyle='#b54a3f'; ctx.fillRect(u.x-7,u.y-13,14*u.hp/u.maxHp,2); }
+    ctx.restore();
+  });
+  $('battleHeader').innerHTML = `<div class="row"><h3 style="border:none;margin:0;padding:0">Assault -- ${b.cont.name}</h3><span class="tag ok">${b.atk.filter(u=>!u.dead).length} ours</span><span class="tag bad">${b.def.filter(u=>!u.dead).length} hostiles</span>${b.sysIdx===0&&b.contIdx===0?'<span class="tag">CAPITAL -- structures immune</span>':''}${b.over?`<span class="${b.result==='victory'?'ok':'bad'}">// ${b.result.toUpperCase()} //</span>`:''}</div>`;
+}
+/* ============================================================
+   SOLAR SYSTEM SCREEN + PLANET INVASION STAGING
+   ============================================================ */
+function colonizationUnlocked(){ return hasRes('pln_colony'); }
+function nonHostileSystems(){ return state.systems.filter(s=>s.status!=='hostile').length; }
+
+function beginPlanetInvasionStage(sys){
+  // orbit cleared -> generate 3-5 hostile continents to be conquered one by one
+  if(sys.status!=='hostile') return;
+  sys.status = 'invading';
+  const n = 3 + Math.floor(Math.random()*3);            // 3..5
+  sys.continents = [];
+  for(let i=0;i<n;i++){
+    const threat = Math.min(3, 1 + Math.floor(Math.random()*2) + (sys.id>=3?1:0));
+    sys.continents.push(freshContinent(
+      CONT_NAMES[(sys.id*2+i) % CONT_NAMES.length] + ' ' + ['I','II','III','IV','V'][i],
+      false, threat));
+  }
+  toast(`${sys.name}: ${n} hostile continents detected -- ground campaign begins`);
+  saveGame();
+}
+
+function sysStatusTag(sys){
+  switch(sys.status){
+    case 'home': return '<span class="tag ok">HOMEWORLD</span>';
+    case 'colonized': return '<span class="tag ok">COLONIZED</span>';
+    case 'invading': return '<span class="tag warn">INVASION UNDERWAY</span>';
+    default: return '<span class="tag bad">HOSTILE</span>';
+  }
+}
+
+function renderSolar(){
+  const body = $('solarBody'); body.innerHTML='';
+  body.appendChild(el('div',{cls:'panel'},
+    `<h3>Solar System -- ${nonHostileSystems()}/${MAX_SYSTEMS} worlds under control</h3><div class="dim" style="font-size:11px">${colonizationUnlocked() ? 'Colonization Doctrine active. Clear a world’s orbital garrison (Star Map strike), then conquer every continent to found a colony.' : '<span class="warn">Colonization Doctrine not researched</span> -- new worlds cannot be invaded yet (Research -> Planetary).'}</div>`));
+  state.systems.forEach((sys,si)=>{
+    const card = el('div',{cls:'panel'});
+    let html = `<div class="row"><h3 style="border:none;margin:0;padding:0">${sys.name}</h3>${sysStatusTag(sys)}`;
+    if(sys.garrison) html += `<span class="tag bad">⚔ orbital garrison: ${sys.garrison.reduce((a,g)=>a+g.count,0)} hulls</span>`;
+    if(si!==0 && sys.status==='invading') html += sys.supplied===false
+      ? '<span class="tag bad">SUPPLY LINES STRAINED</span>'
+      : `<span class="tag">supply: -${(sys.continents.filter(c=>!c.conquered).length*SUPPLY_FOOD*supplyMult()).toFixed(1)} food / -${(sys.continents.filter(c=>!c.conquered).length*SUPPLY_METAL*supplyMult()).toFixed(1)} metal per tick</span>`;
+    html += '</div>';
+    // resource pool for colonized worlds
+    if(sys.status==='colonized' && sys.res){
+      html += `<div class="dim" style="font-size:11px;margin:6px 0 2px">Local stockpile (cap ${fmt(storageCap(si))}):</div><div class="row" style="flex-wrap:wrap;gap:6px">` +
+        RES_KEYS.filter(k=>(sys.res[k]||0)>0.5 || ['metal','food','energy'].includes(k))
+          .map(k=>`<span class="tag">${RES_LABEL[k]} ${fmt(sys.res[k]||0)}</span>`).join('') + '</div>';
+    }
+    // continents
+    const conts = sys.continents||[];
+    if(conts.length){
+      const done = conts.filter(c=>c.conquered).length;
+      if(si!==0) html += `<div class="dim" style="font-size:11px;margin-top:6px">Campaign progress: ${done}/${conts.length} continents secured</div>`;
+      html += `<div style="margin-top:6px" class="contChips">`;
+      conts.forEach((c,ci)=>{
+        html += `<div class="row" style="margin-bottom:4px"><span class="grow">${c.conquered?'🏳':'⚠'} <b>${c.name}</b> ${c.conquered?'<span class="ok" style="font-size:11px">secured · '+c.buildings.length+' structures</span>' :`<span class="bad" style="font-size:11px">${c.aliens} hostiles · ${c.posture}${si!==0?' (def x'+(OFFWORLD_DEF_MULT[c.posture]||1).toFixed(1)+')':''}</span>`}</span><button class="small" data-sys="${si}" data-cont="${ci}" data-act="${c.conquered?'manage':'invade'}">${c.conquered?'Manage':'Invade'}</button></div>`;
+      });
+      html += `</div>`;
+    } else if(sys.status==='hostile'){
+      html += `<div class="dim" style="font-size:11px;margin-top:6px">Surface unscouted -- clear the orbital garrison first.${colonizationUnlocked()?`</div><div style="margin-top:6px"><button class="small" data-strike="${si}">Plan Orbital Strike -></button>`:''}</div>`;
+    }
+    card.innerHTML = html;
+    body.appendChild(card);
+  });
+  body.querySelectorAll('button[data-act]').forEach(btn=>{
+    const si=+btn.dataset.sys, ci=+btn.dataset.cont;
+    btn.onclick = ()=> btn.dataset.act==='manage' ? openContinent(si,ci) : openInvasionPlanner(si,ci);
+  });
+  body.querySelectorAll('button[data-strike]').forEach(btn=>{
+    btn.onclick = ()=> openMissionPlanner(+btn.dataset.strike);
+  });
+}
+
+/* ============================================================
+   DEV PANEL + BOOT
+   ============================================================ */
+function toggleDevPanel(){
+  if(!state) return;
+  state.devMode = !state.devMode;
+  renderDevPanel();
+}
+function renderDevPanel(){
+  const p = $('devPanel');
+  if(!state || !state.devMode){ p.classList.remove('open'); p.innerHTML=''; return; }
+  p.classList.add('open');
+  p.innerHTML = `<div class="row" style="margin-bottom:6px"><b>// DEV MODE</b><span class="dim" style="font-size:10px">(~ to close)</span></div>`;
+  const acts = [
+    ['💰 +10k resources', ()=>{ state.systems.forEach((s,si)=>{ const pool=resPoolFor(si); if(!pool) return;
+      for(const k of RES_KEYS) pool[k]=(pool[k]||0)+10000; }); toast('Resources granted'); }],
+    ['⚡ Instant builds/queues', ()=>{ const now=Date.now();
+      state.systems.forEach(s=>(s.continents||[]).forEach(c=>c.buildings.forEach(b=>{ if(b.buildEnd)b.buildEnd=now; if(b.upgEnd)b.upgEnd=now; })));
+      if(state.researchQueue) state.researchQueue.end=now;
+      state.trainQueue.forEach(q=>q.end=now); state.shipQueue.forEach(q=>q.end=now);
+      state.missions.forEach(m=>m.arriveAt=now);
+      doTick(now); toast('All queues completed'); }],
+    ['🧪 Unlock all research', ()=>{ RESEARCH_TREE.forEach(r=>state.researchV2.add(r.id)); state.researchQueue=null; toast('Research tree unlocked'); }],
+    ['🪖 Max troops', ()=>{ for(const k of Object.keys(TROOP_DEFS)) state.troops[k]+=50; toast('+50 of every troop'); }],
+    ['🚀 Give fleet', ()=>{ for(const k of Object.keys(SHIP_DEFS)) state.fleet[k]+=5; toast('+5 of every hull'); }],
+    ['🌍 Conquer all', ()=>{ state.systems.forEach((s,si)=>{ s.garrison=null;
+      if(si!==0 && s.status==='hostile') beginPlanetInvasionStage(s);
+      (s.continents||[]).forEach(c=>{ c.conquered=true; c.aliens=0; c.threat=0; });
+      if(si!==0){ s.status='colonized'; s.res = s.res||{metal:100,food:80,pop:10,research:0,excellorant:0,energy:40,credits:50,commodityCrates:0}; } });
+      toast('Galaxy conquered'); }],
+    ['🗑 Reset game', ()=> confirmModal('Reset everything?','This wipes the save permanently.',()=>{
+      localStorage.removeItem(SAVE_KEY); state=null; location.reload(); })],
+  ];
+  acts.forEach(([label,fn])=>{
+    const b = el('button',{cls:'small'},label);
+    b.style.cssText='display:block;width:100%;margin-bottom:5px;text-align:left';
+    b.onclick = ()=>{ fn(); if(state){ renderCurrentScreen(); renderDevPanel(); } };
+    p.appendChild(b);
+  });
+}
+
+/* -------- boot -------- */
+function _uiPulse(){
+  if(!state || currentScreen==='title' || currentScreen==='faction') return;
+  if($('modalOv').classList.contains('open')) { renderTopbar(); return; }  // don't clobber modal inputs
+  if(['battle','fleetbattle'].includes(currentScreen)) return;             // rAF-driven
+  renderCurrentScreen();
+}
+document.addEventListener('DOMContentLoaded', ()=>{
+  refreshTitle();
+  setupContinentInput();
+  setInterval(()=>{ if(state) doTick(); if(state && !$('modalOv').classList.contains('open')) renderTopbar(); }, TICK_MS);
+  setInterval(()=>{ if(state) saveGame(); }, AUTOSAVE_MS);
+  setInterval(_uiPulse, 1000);
+  window.addEventListener('beforeunload', ()=>{ if(state) saveGame(); });
+  document.addEventListener('keydown', ev=>{
+    if(ev.key==='`' || ev.key==='~'){ ev.preventDefault(); toggleDevPanel(); }
+    if(ev.key==='Escape' && $('modalOv').classList.contains('open')) closeModal();
+  });
+});
+</script>
+</body>
+</html>
